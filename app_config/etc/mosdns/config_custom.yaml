@@ -137,6 +137,11 @@ plugins:
           - qtype 64 65
           - qname domain:openai.com domain:chatgpt.com domain:oaistatic.com domain:oaiusercontent.com domain:openai.com.cdn.cloudflare.net domain:chatgpt.com.cdn.cloudflare.net
         exec: reject 0
+      # Keep Claude service DNS on IPv4, including clients that use HTTPS/SVCB hints.
+      - matches:
+          - qtype 28 64 65
+          - qname domain:ant.dev domain:anthropic.com domain:anthropic.team domain:antspace.dev domain:chatbotclaude.com domain:clau.de domain:claude.ai domain:claude.app domain:claude.com domain:claude.dev domain:claude.new domain:claude.site domain:claudeacademy.com domain:claudemcpclient.com domain:claudemcpcontent.com domain:claudepages.dev domain:claudestudio.com domain:claudeusercontent.com
+        exec: reject 0
       - matches: qname $geosite_ads
         exec: reject 3
       - matches: qtype 12

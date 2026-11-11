@@ -291,6 +291,12 @@ proxy-groups:
       - 🇯🇵 JP
       - US-AI
     empty-fallback: REJECT
+  - name: Claude
+    icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/claude.png
+    type: select
+    include-all-providers: true
+    include-all-proxies: true
+    empty-fallback: REJECT
   - name: Google
     icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/google.png
     type: select
@@ -409,6 +415,10 @@ rules:
   - DOMAIN-SUFFIX,github.blog,GitHub
   - DOMAIN-SUFFIX,githubstatus.com,GitHub
   - RULE-SET,GitHub,GitHub
+  # Claude service domains use a dedicated manual selector and reject UDP/IPv6.
+  - AND,((RULE-SET,Claude),(NETWORK,UDP)),REJECT-DROP
+  - AND,((RULE-SET,Claude),(IP-CIDR6,::/0,no-resolve)),REJECT-DROP
+  - RULE-SET,Claude,Claude
   # - PROCESS-NAME,zerotier-one,DIRECT
 
   # Local network, should be resolve
@@ -437,9 +447,9 @@ rules:
   - RULE-SET,GameDownload,Domestic
 
   # APP
-  # OpenAI/Claude/Copilot use AI; Gemini and Antigravity use Google.
+  # OpenAI/Copilot use AI; Gemini and Antigravity use Google.
   - RULE-SET,OpenAI,AI
-  - RULE-SET,Claude,AI
+  - DOMAIN,cdn.usefathom.com,AI
   - RULE-SET,Gemini,Google
   - RULE-SET,Copilot,AI
   - RULE-SET,Google,Google
@@ -586,12 +596,27 @@ rule-providers:
     path: ./rule_provider/OpenAI.yaml
     interval: 43200
   Claude:
-    type: http
-    behavior: classical
-    format: yaml
-    url: https://ghproxy.wegod.cc/https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Claude/Claude.yaml
-    path: ./rule_provider/Claude.yaml
-    interval: 43200
+    type: inline
+    behavior: domain
+    payload:
+      - '+.ant.dev'
+      - '+.anthropic.com'
+      - '+.anthropic.team'
+      - '+.antspace.dev'
+      - '+.chatbotclaude.com'
+      - '+.clau.de'
+      - '+.claude.ai'
+      - '+.claude.app'
+      - '+.claude.com'
+      - '+.claude.dev'
+      - '+.claude.new'
+      - '+.claude.site'
+      - '+.claudeacademy.com'
+      - '+.claudemcpclient.com'
+      - '+.claudemcpcontent.com'
+      - '+.claudepages.dev'
+      - '+.claudestudio.com'
+      - '+.claudeusercontent.com'
   Gemini:
     type: http
     behavior: classical

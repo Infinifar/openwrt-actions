@@ -32,6 +32,12 @@ if ! ruby -E UTF-8 "$(dirname "$0")/openclash_docker_policy.rb" "$CONFIG_FILE"; 
     exit 1
 fi
 
+# Split Claude from AI and reject Claude UDP and IPv6 destinations.
+if ! ruby -E UTF-8 "$(dirname "$0")/openclash_claude_policy.rb" "$CONFIG_FILE"; then
+    LOG_TIP "Failed to apply the Claude rules policy; inspect this profile."
+    exit 1
+fi
+
 # Keep GitHub/MCP ahead of broad direct/download/media after all other hooks.
 if ! ruby -E UTF-8 "$(dirname "$0")/openclash_github_policy.rb" "$CONFIG_FILE"; then
     LOG_TIP "Failed to apply the GitHub rules policy; inspect this profile."
