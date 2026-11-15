@@ -78,6 +78,8 @@ must_not_match "$mosdns" "^[[:space:]]*-[[:space:]]*tag:[[:space:]]*OneDNS_dot"
 must_contain "$mosdns" "- qtype 64 65"
 must_contain "$mosdns" "exec: reject 0"
 
+must_contain "$openclash_uci" "option disable_udp_quic '0'"
+must_not_match "$openclash_uci" "^[[:space:]]*option[[:space:]]+disable_udp_quic[[:space:]]+'1'"
 must_contain "$openclash_uci" "option ipv6_enable '0'"
 must_contain "$openclash_uci" "option ipv6_dns '0'"
 must_contain "$openclash_uci" "option smart_enable '0'"
