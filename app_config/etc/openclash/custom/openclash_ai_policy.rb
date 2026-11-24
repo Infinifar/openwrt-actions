@@ -69,6 +69,8 @@ priority_rules = %w[openai.com chatgpt.com oaistatic.com oaiusercontent.com
                     openai.com.cdn.cloudflare.net chatgpt.com.cdn.cloudflare.net]
                     .map { |domain| "DOMAIN-SUFFIX,#{domain},AI" }
 old_rules = Array(config['rules'])
+scholaread_rule = 'DOMAIN-SUFFIX,scholaread.com,AI'
+old_rules.unshift(scholaread_rule) unless old_rules.include?(scholaread_rule)
 # Google-owned AI products must not follow the separate AI selector. Repair
 # legacy explicit/provider rules too, while preserving unrelated custom rules.
 google_domains = %w[antigravity.google gemini.google.com generativelanguage.googleapis.com]

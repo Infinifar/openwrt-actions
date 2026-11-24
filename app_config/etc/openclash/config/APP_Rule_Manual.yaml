@@ -607,6 +607,7 @@ rules:
   - DOMAIN-SUFFIX,github.blog,GitHub
   - DOMAIN-SUFFIX,githubstatus.com,GitHub
   - RULE-SET,GitHub,GitHub
+  - DOMAIN-SUFFIX,scholaread.com,AI
   # Claude service domains use a dedicated manual selector and reject UDP/IPv6.
   - AND,((RULE-SET,Claude),(NETWORK,UDP)),REJECT-DROP
   - AND,((RULE-SET,Claude),(IP-CIDR6,::/0,no-resolve)),REJECT-DROP
