@@ -200,7 +200,11 @@ do_common() {
         fi
 
         sed -i "s/^PKG_VERSION:=.*/PKG_VERSION:=${beszel_version}/" package/beszel-agent/Makefile
-        sed -i "s|^PKG_SOURCE:=.*|PKG_SOURCE:=\$(PKG_NAME)_linux_${beszel_arch}.tar.gz|" package/beszel-agent/Makefile
+        # Upstream reuses the same asset name for every release. Include the
+        # version in our cache filename while downloading the official asset.
+        sed -i '/^PKG_SOURCE_URL_FILE:=/d' package/beszel-agent/Makefile
+        sed -i "s|^PKG_SOURCE:=.*|PKG_SOURCE:=\$(PKG_NAME)-\$(PKG_VERSION)_linux_${beszel_arch}.tar.gz|" package/beszel-agent/Makefile
+        sed -i "/^PKG_SOURCE:=/a PKG_SOURCE_URL_FILE:=${beszel_archive}" package/beszel-agent/Makefile
         sed -i "s/^PKG_HASH:=.*/PKG_HASH:=${beszel_checksum}/" package/beszel-agent/Makefile
         echo "Info: Beszel Agent package ${beszel_version}, arch ${beszel_arch}, SHA256 ${beszel_checksum}"
         rm -rf "$beszel_tmp"
