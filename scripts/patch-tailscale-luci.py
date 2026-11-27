@@ -14,7 +14,7 @@ VIEW = 'htdocs/luci-static/resources/view/tailscale.js'
 INIT = 'root/etc/init.d/tailscale-settings'
 ACL = 'root/usr/share/rpcd/acl.d/luci-app-tailscale-community.json'
 WORKER = 'root/usr/libexec/tailscale-setup-firewall'
-MARKER = '// firmware compatibility: upstream #81 v2'
+MARKER = '// firmware compatibility: upstream #104 v3'
 
 def once(text, old, new):
     if text.count(old) != 1:
@@ -34,31 +34,34 @@ def patch_sources(rpc, view, init, acl, worker):
     require(view, ['function unwrapRpc(', 'function pollFirewallJob(',
                    'callGetFirewallStatus', 'callSetServiceEnabled', 'countPending(changes)'])
     require(init, ['tailscale_running()', 'sync_service_enabled()', 'daemon_signature()',
-                   'procd_add_reload_trigger "tailscale"'])
-    require(worker, ['write_state()', 'lock_age()', 'mkdir "$LOCK_DIR"'])
+                   'procd_add_reload_trigger "tailscale"', 'run_tailscale_set()',
+                   'version_gte "$ts_ver" "1.66.1"', '--netfilter-mode=on'])
+    require(worker, ['write_state()', 'lock_age()', 'mkdir "$LOCK_DIR"',
+                     'sleep 1', 'PENDING_FILE=/var/run/tailscale-fwsetup.pending'])
+    if '/etc/init.d/network reload' in worker:
+        raise ValueError('Upstream #104 worker must preserve tailscale0 addresses during firewall apply')
     permissions = json.loads(acl)['luci-app-tailscale-community']
     if 'get_firewall_status' not in permissions['read']['ubus']['tailscale']:
         raise ValueError('Fresh upstream firewall status ACL is missing')
     # Upstream owns the status RPC, UI, lock and service lifecycle. Never install
     # the former local tailscale.actions/get_apply_status/reload implementation.
     rpc = once(rpc, "'use strict';", "'use strict';\n\n" + MARKER)
-    # Upstream's new status-file handoff calls fs.rename; import it explicitly.
-    rpc = once(rpc, "import { access, popen, readfile, writefile, unlink } from 'fs';",
-               "import { access, popen, readfile, writefile, unlink, rename } from 'fs';")
-    for service in ('network', 'firewall'):
-        rpc = once(rpc, f"\t\t\t\tuci.commit('{service}');",
-                   f"\t\t\t\tif (!uci.commit('{service}')) return {{ error: 'Could not commit {service} configuration' }};")
+    # Upstream #94/#95 now owns rename and version-aware netfilter resets.
+    require(rpc, ["import { access, popen, readfile, writefile, rename, unlink } from 'fs';",
+                  "uci.set('firewall', ts_zone_section, 'device', ['tailscale0'])"])
+    rpc = once(rpc, "\t\t\t\tuci.commit('firewall');",
+               "\t\t\t\tif (!uci.commit('firewall')) return { error: 'Could not commit firewall configuration' };")
     rpc = once(rpc, "let login_cmd = 'tailscale login '+join(' ', loginargs);",
                "let login_cmd = 'tailscale login '+join(' ', loginargs) + ' && /etc/init.d/tailscale-settings reload';")
-    init = once(init, '\t"$ts_bin" "$@"', '\ttimeout 30 "$ts_bin" "$@"')
-    init = once(init, '\t\tset -- "$@" --netfilter-mode=off\n\tfi',
-                '\t\tset -- "$@" --netfilter-mode=off\n\telse\n\t\tset -- "$@" --netfilter-mode=on\n\tfi')
-    # Bound the upstream worker and delay its first reload until the RPC returns.
-    worker = once(worker, 'write_state running network "Reloading network"',
-                  'sleep 2\nwrite_state running network "Reloading network"')
-    for service in ('network', 'firewall'):
-        worker = once(worker, f'if ! /etc/init.d/{service} reload >/dev/null 2>&1; then',
-                      f'if ! timeout 45 /etc/init.d/{service} reload >/dev/null 2>&1; then')
+    command = 'err=$("$ts_bin" "$@" 2>&1)'
+    if init.count(command) != 2:
+        raise ValueError('Upstream Tailscale settings retry contract changed')
+    init = init.replace(command, 'err=$(timeout 30 "$ts_bin" "$@" 2>&1)')
+    init = once(init, 'if "$ts_bin" set --auto-update=false; then',
+                'if timeout 30 "$ts_bin" set --auto-update=false; then')
+    # Preserve upstream's delayed, serialized firewall-only worker.
+    worker = once(worker, 'if ! /etc/init.d/firewall reload >/dev/null 2>&1; then',
+                  'if ! timeout 45 /etc/init.d/firewall reload >/dev/null 2>&1; then')
     worker = once(worker, 'write_state done done "Firewall configuration applied"',
                   '''write_state running settings "Applying Tailscale settings"
 if ! timeout 45 /etc/init.d/tailscale-settings reload >/dev/null 2>&1; then
@@ -80,7 +83,7 @@ def prepare(tree):
     for path, content in zip(paths, updated):
         path.write_text(content)
     (package / WORKER).chmod(0o755)
-    print('Info: upstream Tailscale #80/#81 UI, status and lifecycle retained; bounded firmware guards installed')
+    print('Info: current upstream Tailscale UI, firewall-only worker and lifecycle retained; bounded firmware guards installed')
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)

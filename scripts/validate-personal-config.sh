@@ -117,6 +117,7 @@ ruby scripts/test-openclash-us-ai-quic.rb
 ruby scripts/test-openclash-google-routing.rb
 ruby scripts/test-openclash-github-routing.rb
 ruby scripts/test-openclash-claude-policy.rb
+python3 -B scripts/test-openclash-subscription.py
 ruby scripts/test-openclash-docker-policy.rb
 
 printf 'personal config validation passed: persistent daily AdGuard filters, no personal accounts/rewrites/identities, safe MosDNS upstreams, IPv6 policy aligned, manual AI/US-AI selectors, scoped QUIC, Docker priority, Tailscale connmark dependencies\n'

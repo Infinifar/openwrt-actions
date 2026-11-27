@@ -50,6 +50,8 @@ def verify_upstream(package):
     assert "&& /etc/init.d/tailscale-settings reload" in rpc
     assert 'timeout 30 "$ts_bin" "$@"' in init
     assert '--netfilter-mode=on' in init
+    assert '/etc/init.d/network reload' not in worker
+    assert 'sleep 1' in worker
     assert 'return pollFirewallJob(res.run_id, 180);' in view
     assert acl == originals[3]
     # Execute only the worker with every external service path replaced by a
@@ -64,14 +66,14 @@ def verify_upstream(package):
             worker = worker.replace('/etc/init.d/' + name, '"' + str(stub) + '"')
         worker = worker.replace('STATE_FILE=/var/run/tailscale-fwsetup.status', 'STATE_FILE="' + str(root / 'status') + '"')
         worker = worker.replace('LOCK_FILE=/var/run/tailscale-fwsetup.lock', 'LOCK_FILE="' + str(root / 'lock') + '"')
-        worker = worker.replace('sleep 2\n', ': # no delay in isolated test\n')
+        worker = worker.replace('PENDING_FILE=/var/run/tailscale-fwsetup.pending', 'PENDING_FILE="' + str(root / 'pending') + '"')
+        worker = worker.replace('sleep 1\n', ': # no delay in isolated test\n')
         candidate = root / 'worker'
         candidate.write_text(worker)
         subprocess.run(['sh', '-n', str(candidate)], check=True)
-        for failure, expected in [('', ['network reload', 'firewall reload', 'tailscale-settings reload']),
-                                  ('network', ['network reload']),
-                                  ('firewall', ['network reload', 'firewall reload']),
-                                  ('tailscale-settings', ['network reload', 'firewall reload', 'tailscale-settings reload'])]:
+        for failure, expected in [('', ['firewall reload', 'tailscale-settings reload']),
+                                  ('firewall', ['firewall reload']),
+                                  ('tailscale-settings', ['firewall reload', 'tailscale-settings reload'])]:
             calls.unlink(missing_ok=True)
             result = subprocess.run(['sh', str(candidate), '1234'],
                 env=dict(os.environ, CALLS=str(calls), FAIL=failure), capture_output=True, text=True, timeout=8)
@@ -89,7 +91,7 @@ def verify_upstream(package):
         assert result.returncode == 0
         assert not calls.exists()
         assert (root / 'status').read_text().splitlines()[0] == 'busy'
-    print('Fresh upstream #81 contract and isolated success/failure/busy worker paths: passed')
+    print('Fresh upstream #104 contract and isolated success/failure/busy worker paths: passed')
 
 if __name__ == '__main__':
     if len(sys.argv) == 3 and sys.argv[1] == '--upstream':

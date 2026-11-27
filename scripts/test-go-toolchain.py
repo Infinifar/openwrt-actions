@@ -14,16 +14,16 @@ RECIPE = 'GO_VERSION_MAJOR_MINOR:=1.27\nGO_VERSION_PATCH:=1\nPKG_HASH:=' + 'a' *
 
 class GoTests(unittest.TestCase):
     def test_patch_upgrade_and_preservation(self):
-        text, selected = upgrade.upgraded_recipe(RECIPE, PIN, '1.27.3')
-        self.assertEqual(selected, '1.27.3')
-        self.assertIn('GO_VERSION_PATCH:=3\n', text)
+        text, selected = upgrade.upgraded_recipe(RECIPE, PIN, '1.27.4')
+        self.assertEqual(selected, '1.27.4')
+        self.assertIn('GO_VERSION_PATCH:=4\n', text)
         self.assertIn('PKG_HASH:=' + PIN['sha256'], text)
         self.assertIn('OTHER:=unchanged\n', text)
-        self.assertEqual(upgrade.upgraded_recipe(text, PIN, '1.27.3'), (text, selected))
+        self.assertEqual(upgrade.upgraded_recipe(text, PIN, '1.27.4'), (text, selected))
 
     def test_never_downgrade(self):
-        text = RECIPE.replace('PATCH:=1', 'PATCH:=4')
-        self.assertEqual(upgrade.upgraded_recipe(text, PIN, '1.27.3'), (text, '1.27.4'))
+        text = RECIPE.replace('PATCH:=1', 'PATCH:=5')
+        self.assertEqual(upgrade.upgraded_recipe(text, PIN, '1.27.4'), (text, '1.27.5'))
 
     def test_future_requirement_fails_before_write(self):
         with self.assertRaisesRegex(ValueError, 'Tailscale requires'):

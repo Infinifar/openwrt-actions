@@ -1,5 +1,13 @@
 # Tailscale LuCI upstream #81 adoption (2026-10-25)
 
+## Current integration (2026-11-27)
+
+Fresh master 241b8340c907b43cb75065af49a4b5f190010712 includes the rename import, version-aware netfilter resets and firewall-only worker. The local patch now validates those upstream fixes and bounds the initial settings call, its auto-update recovery/retry and firewall/settings reloads. It retains upstream's one-second delay and serial job status, and checks firewall commit failures. Fresh-source regressions exercise successful, failed and busy workers with isolated files and mocked services.
+
+The daemon package resolves Tailscale 1.104.7. Its Go requirement is 1.27.4, covered by the reviewed official source checksum and actual compiler gate.
+
+The following sections describe the earlier #81 integration.
+
 Upstream confirmed the reverse-proxy XHR/reporting defect in [issue #81](https://github.com/Tokisaki-Galaxy/luci-app-tailscale-community/issues/81).
 [PR #84](https://github.com/Tokisaki-Galaxy/luci-app-tailscale-community/pull/84) was merged as 7b6869492fc0545039b41cc77eae6d2138f4f3ee.
 Reviewed current master: a7057cb209b8000e97cb8bc3e56fec4b26a1f27b (2026-10-24).

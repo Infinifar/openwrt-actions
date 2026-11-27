@@ -1,5 +1,12 @@
 # Push notes
 
+## 2026-11-27 - upstream refresh and working subscription provider updates
+
+- Reconcile the fresh Tailscale LuCI master through #104 with residual firmware guards. Preserve its firewall-only worker, job status, lock, version-aware CLI settings and upstream rename fix.
+- Raise the reviewed Go source pin to 1.27.4 using its official SHA256 for Tailscale 1.104.7; keep the built-compiler version gate.
+- After successful OpenClash subscription updates, atomically sync the downloaded Subscribe profile into its existing local provider. Cover unchanged downloads, invalid input, custom providers, metadata and upstream callback drift.
+- Run source/privacy regressions before publishing. Generate the private x86 firmware through the configured GitLab Runner.
+
 ## 2026-11-05 - US-AI includes all San Jose nodes
 
 - Remove only the numeric 5/6/7 condition in all three templates and the final overwrite. Include every name containing 美国圣何塞; preserve manual/stored selections, other routing and private data. Update regressions/docs; validate before push; no firmware build.
