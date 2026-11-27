@@ -231,7 +231,7 @@ proxy-providers:
     type: file
     # filter: ^(?!.*(Direct|Ad-|返利|机场|每月|流量|到期|重置|官网|网址))
     exclude-filter: (?i)(Direct|Ad-|返利|机场|每月|流量|到期|重置|官网|网址)
-    path: ./proxy_provider/Subscribe.yaml
+    path: ./config/Subscribe.yaml
     health-check:
       enable: true
       interval: 1800

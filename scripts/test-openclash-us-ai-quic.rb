@@ -18,6 +18,8 @@ checks = 0
 Dir.mktmpdir('openclash-us-ai-quic-') do |dir|
   profiles.each do |source|
     original = YAML.safe_load_file(source, aliases: true)
+    subscription = original.fetch('proxy-providers').fetch('Subscribe')
+    raise 'Subscribe must read the OpenClash download file directly' unless subscription['type'] == 'file' && subscription['path'] == './config/Subscribe.yaml'
     groups = original.fetch('proxy-groups')
     raise 'US-AI must be a single manual filtered leaf group' unless groups.select { |g| g['name'] == 'US-AI' } == [expected_group]
     %w[AI Google Proxy].each do |name|
@@ -76,7 +78,7 @@ end
   raise "filter admitted #{name}" if filter.match?(name)
   checks += 1
 end
-provider = YAML.safe_load_file(File.join(root, 'app_config/etc/openclash/proxy_provider/Subscribe.yaml'), aliases: true)
+provider = YAML.safe_load_file(File.join(root, 'app_config/etc/openclash/config/Subscribe.yaml'), aliases: true)
 names = Array(provider['proxies']).map { |p| p.fetch('name') }
 raise 'filter disagrees with literal user conditions' unless names.grep(filter) == names.select { |n| n.include?('美国圣何塞') }
 raise 'temporary override files remain' unless Dir.glob(File.join(root, 'app_config/etc/openclash/config/*.ai-policy.*')).empty?

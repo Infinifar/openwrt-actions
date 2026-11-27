@@ -1,5 +1,10 @@
 # Push notes
 
+## 2026-11-27 - one subscription file for downloads and providers
+
+- All three profiles read the file provider from `./config/Subscribe.yaml`, the path updated by OpenClash. Store the initial subscription at that same path and rely on Mihomo file watching after atomic download replacement.
+- Remove the duplicate-provider copy helper and subscription callback patch. Keep the subscription name, filters, health checks, selectors and routing unchanged; validate direct provider paths with the existing US-AI/QUIC gate.
+
 ## 2026-11-27 - upstream refresh and working subscription provider updates
 
 - Reconcile the fresh Tailscale LuCI master through #104 with residual firmware guards. Preserve its firewall-only worker, job status, lock, version-aware CLI settings and upstream rename fix.

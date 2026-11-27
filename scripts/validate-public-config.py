@@ -31,13 +31,17 @@ def main():
     require(a["filtering"]["rewrites"] == [], "Public AdGuard rewrites must be empty")
     require(a["clients"]["persistent"] == [], "Public AdGuard clients must be empty")
     require(a["http"]["address"].startswith("127.0.0.1:"), "AdGuard management must be loopback-only")
+    subscription = ROOT/"app_config/etc/openclash/config/Subscribe.yaml"
+    require(load(subscription) == {"proxies":[]}, "Provider must be empty")
+    require(not (ROOT/"app_config/etc/openclash/proxy_provider/Subscribe.yaml").exists(), "Duplicate subscription payload")
     for path in sorted((ROOT/"app_config/etc/openclash/config").glob("*.yaml")):
+        if path == subscription:
+            continue
         profile = yaml.safe_load(path.read_text())
         require(not profile.get("secret"), "Baked-in controller secret: "+path.name)
         require(profile["external-controller"].startswith("127.0.0.1:"), "Exposed controller: "+path.name)
         require(not profile.get("proxies") and not profile.get("authentication"), "Inline nodes/auth: "+path.name)
         require(all(p.get("type") == "file" for p in profile["proxy-providers"].values()), "Active HTTP subscription")
-    require(load("app_config/etc/openclash/proxy_provider/Subscribe.yaml") == {"proxies":[]}, "Provider must be empty")
     for name in ["beszel-agent", "zerotier", "tailscale", "openclash"]:
         text = (ROOT/"app_config/etc/config"/name).read_text()
         require(not re.search(r"(?m)^\s*list\s+(join|advertise_routes)\s+", text), "Active network advertisement/join")

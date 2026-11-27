@@ -117,10 +117,7 @@ if [ -d "$GITHUB_WORKSPACE/$APP_CONFIG_DIR" ]; then
         # config runtime config file
         copy_s $GITHUB_WORKSPACE/$APP_CONFIG_DIR/etc/openclash/config $LUCI_APP_OPENCLASH_DIR/root/etc/openclash/config
         copy_s $GITHUB_WORKSPACE/$APP_CONFIG_DIR/etc/openclash/custom $LUCI_APP_OPENCLASH_DIR/root/etc/openclash/custom
-        copy_s $GITHUB_WORKSPACE/$APP_CONFIG_DIR/etc/openclash/proxy_provider $LUCI_APP_OPENCLASH_DIR/root/etc/openclash/proxy_provider
         find $LUCI_APP_OPENCLASH_DIR/root/etc/openclash/custom -type f -name '*.sh' -exec chmod 755 {} \;
-        python3 -B "$GITHUB_WORKSPACE/scripts/patch-openclash-subscription.py" \
-            "$LUCI_APP_OPENCLASH_DIR/root/usr/share/openclash/openclash.sh"
 
         openclash_arch="${build_arch}"
         case "${build_arch}" in

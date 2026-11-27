@@ -41,7 +41,7 @@ class PublicTemplateTests(unittest.TestCase):
                 self.check(lambda t:self.update_yaml(t,rel,lambda d:d.update(update)))
 
     def test_nonempty_provider_is_rejected(self):
-        rel='app_config/etc/openclash/proxy_provider/Subscribe.yaml'
+        rel='app_config/etc/openclash/config/Subscribe.yaml'
         self.check(lambda t:self.update_yaml(t,rel,lambda d:d.update(proxies=[{'name':'fixture'}])))
 
     def test_vpn_identity_file_is_rejected(self):
