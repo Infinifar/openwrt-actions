@@ -305,6 +305,13 @@ do_compile() {
     esac
 
     cd "${code_path}"
+    # Cached host tools may still link to shared elfutils libraries after an
+    # upstream refresh switched elfutils to static libraries. Rebuild pahole
+    # through the normal tools stage before the kernel probes its version.
+    if [ -x staging_dir/host/bin/pahole ] && ! staging_dir/host/bin/pahole --version >/dev/null 2>&1; then
+        echo "Info: Clean stale dwarves host tools whose runtime libraries changed..."
+        make tools/dwarves/clean
+    fi
     download_attempt=1
     while ! make -j"${download_jobs}" download; do
         if [ "${download_attempt}" -ge "${download_retries}" ]; then

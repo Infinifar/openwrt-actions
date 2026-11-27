@@ -4,6 +4,7 @@
 
 - Reconcile the fresh Tailscale LuCI master through #104 with residual firmware guards. Preserve its firewall-only worker, job status, lock, version-aware CLI settings and upstream rename fix.
 - Raise the reviewed Go source pin to 1.27.4 using its official SHA256 for Tailscale 1.104.7; keep the built-compiler version gate.
+- Invalidate cached dwarves host tools when their runtime-library check fails after a fresh elfutils update, so the normal tools stage rebuilds pahole before kernel configuration.
 - After successful OpenClash subscription updates, atomically sync the downloaded Subscribe profile into its existing local provider. Cover unchanged downloads, invalid input, custom providers, metadata and upstream callback drift.
 - Run source/privacy regressions before publishing. Generate the private x86 firmware through the configured GitLab Runner.
 
