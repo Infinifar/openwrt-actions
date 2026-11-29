@@ -114,6 +114,7 @@ done
 # Semantic gates preserve country defaults, manual San Jose leaves and scoped QUIC.
 ruby scripts/test-openclash-ai-policy.rb
 ruby scripts/test-openclash-us-ai-quic.rb
+python3 -B scripts/test-openclash-provider-path.py
 ruby scripts/test-openclash-google-routing.rb
 ruby scripts/test-openclash-github-routing.rb
 ruby scripts/test-openclash-claude-policy.rb

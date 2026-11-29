@@ -1,5 +1,10 @@
 # Push notes
 
+## 2026-11-29 - preserve Subscribe path across OpenClash quick starts
+
+- OpenClash normalizes provider paths before starting the core, and quick-start mode skips the normal transformation branch. Add one exact-anchor post-normalization repair for only `proxy-providers.Subscribe` when it has the owned `./config/Subscribe.yaml` path.
+- Keep all other proxy/rule providers on upstream defaults; validate anchor drift and both quick/full-start path selection. The live router remains outside this public template.
+
 ## 2026-11-27 - one subscription file for downloads and providers
 
 - All three profiles read the file provider from `./config/Subscribe.yaml`, the path updated by OpenClash. Store the initial subscription at that same path and rely on Mihomo file watching after atomic download replacement.
