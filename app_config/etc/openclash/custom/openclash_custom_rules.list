@@ -26,6 +26,7 @@ rules:
 - DOMAIN-SUFFIX,antigravity.google,Google
 - DOMAIN-SUFFIX,gemini.google.com,Google
 - DOMAIN-SUFFIX,generativelanguage.googleapis.com,Google
+- DOMAIN,outlook.office365.com,DIRECT
 - DOMAIN-KEYWORD,sciencedirect,DIRECT
 - DOMAIN-KEYWORD,elsevier,DIRECT
 - DOMAIN-SUFFIX,sjtu.edu.cn,DIRECT
