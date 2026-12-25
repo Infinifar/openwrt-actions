@@ -255,16 +255,17 @@ do_prepare() {
     make defconfig
     # A requested theme can be silently removed when a parent dependency is off.
     python3 -B "$GITHUB_WORKSPACE/scripts/validate-argon.py" config .config
+    bash "$GITHUB_WORKSPACE/scripts/validate-no-zerotier.sh" config .config
 
     for required_package in \
         beszel-agent \
         luci-app-openclash \
         luci-app-tailscale-community \
-        luci-app-zerotier \
         iptables-mod-conntrack-extra \
         kmod-ipt-conntrack-extra \
-        tailscale \
-        zerotier; do
+        snmpd \
+        udpxy \
+        tailscale; do
         if ! grep -Fqx "CONFIG_PACKAGE_${required_package}=y" .config; then
             error "Required package ${required_package} is not selected after make defconfig." 5
         fi

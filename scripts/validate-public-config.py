@@ -42,13 +42,15 @@ def main():
         require(profile["external-controller"].startswith("127.0.0.1:"), "Exposed controller: "+path.name)
         require(not profile.get("proxies") and not profile.get("authentication"), "Inline nodes/auth: "+path.name)
         require(all(p.get("type") == "file" for p in profile["proxy-providers"].values()), "Active HTTP subscription")
-    for name in ["beszel-agent", "zerotier", "tailscale", "openclash"]:
+    for rel in ("app_config/etc/config/zerotier", "app_config/etc/config/zero.tar.gz"):
+        require(not (ROOT/rel).exists(), "ZeroTier config or identity archive: " + rel)
+    for name in ["beszel-agent", "tailscale", "openclash"]:
         text = (ROOT/"app_config/etc/config"/name).read_text()
         require(not re.search(r"(?m)^\s*list\s+(join|advertise_routes)\s+", text), "Active network advertisement/join")
         for line in text.splitlines():
             match = re.match(r"\s*option\s+(password|username|dashboard_password|dashboard_forward_domain|token|public_key|secret|id|fingerprint|hub_url)\s+'([^']*)'", line)
             require(not match or not match[2], "Nonempty account/identity field in "+name)
-        flag = {"beszel-agent":"enabled", "zerotier":"enabled", "tailscale":"service_enabled", "openclash":"enable"}[name]
+        flag = {"beszel-agent":"enabled", "tailscale":"service_enabled", "openclash":"enable"}[name]
         require(re.search(r"option\s+"+flag+r"\s+'0'",text), "Unconfigured service enabled: "+name)
     tail = (ROOT/"app_config/etc/config/tailscale").read_text()
     require("option advertise_exit_node '0'" in tail and "option enable_relay '0'" in tail, "Pre-enabled exit/relay")

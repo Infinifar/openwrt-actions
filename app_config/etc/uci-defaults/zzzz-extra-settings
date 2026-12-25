@@ -60,7 +60,7 @@ fi
 # END personal Argon defaults
 
 # Empty public identity/account templates must not start exposed services.
-for service in AdGuardHome adguardhome openclash tailscale beszel-agent zerotier; do
+for service in AdGuardHome adguardhome openclash tailscale beszel-agent; do
     if [ -x "/etc/init.d/$service" ]; then
         "/etc/init.d/$service" disable
     fi

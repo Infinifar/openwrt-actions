@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/Tokisaki-Galaxy/luci-app-tailscale-community",
   "branch": "master",
-  "reviewed_commit": "241b8340c907b43cb75065af49a4b5f190010712",
+  "reviewed_commit": "f808529b991d3c5239d5b468104f22a81d569",
   "issue": 104,
   "fix_merge_commit": "7b6869492fc0545039b41cc77eae6d2138f4f3ee",
   "fetch_policy": "Refresh master on every build; this record is not a source pin; fail on refresh/contract errors"

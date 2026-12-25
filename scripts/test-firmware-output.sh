@@ -17,7 +17,7 @@ done
 module="$rootfs/lib/modules/test/xt_connmark.ko"
 printf 'fixture kernel module\n' > "$module"
 manifest="$target/openwrt-x86-64-generic.manifest"
-required=(beszel-agent luci-app-openclash tailscale luci-app-tailscale-community zerotier luci-app-zerotier qemu-ga iptables-mod-conntrack-extra kmod-ipt-conntrack-extra)
+required=(beszel-agent luci-app-openclash tailscale luci-app-tailscale-community snmpd udpxy qemu-ga iptables-mod-conntrack-extra kmod-ipt-conntrack-extra)
 for package in "${required[@]}"; do printf '%s - 1.0\n' "$package"; done > "$manifest"
 printf 'Package: unrelated\nVersion: 1.0\n\n' > "$target/packages/Packages.manifest"
 printf 'not an image checksum\n' > "$target/packages/sha256sums"
@@ -51,10 +51,16 @@ for package in iptables-mod-conntrack-extra kmod-ipt-conntrack-extra; do
     expect_fail "module-only $package rejected" bash "$scripts_dir/validate-firmware-output.sh" "$build"
     cp "$fixture/complete.config" "$build/.config"
 done
-for package in luci-app-ssr-plus nginx nginx-ssl frpc frps ddns-scripts ddns-scripts-cloudflare; do
+for package in luci-app-ssr-plus nginx nginx-ssl frpc frps ddns-scripts ddns-scripts-cloudflare \
+        zerotier luci-app-zerotier luci-i18n-zerotier-zh-cn; do
     printf '%s - 1.0\n' "$package" >> "$manifest"
     expect_fail "$package rejected" bash "$scripts_dir/validate-firmware-output.sh" "$build"
     cp "$fixture/complete.manifest" "$manifest"
+done
+for package in zerotier luci-app-zerotier luci-i18n-zerotier-zh-cn; do
+    printf 'CONFIG_PACKAGE_%s=m\n' "$package" >> "$build/.config"
+    expect_fail "$package selected as a module rejected" bash "$scripts_dir/validate-firmware-output.sh" "$build"
+    cp "$fixture/complete.config" "$build/.config"
 done
 mv "$manifest" "$fixture/hidden.manifest"
 expect_fail 'package index alone is not a firmware manifest' bash "$scripts_dir/validate-firmware-output.sh" "$build"

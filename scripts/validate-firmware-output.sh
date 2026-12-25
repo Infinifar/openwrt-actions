@@ -3,6 +3,9 @@ set -euo pipefail
 
 build_dir=$(cd "${1:?Usage: validate-firmware-output.sh BUILD_DIR}" && pwd -P)
 test -f "$build_dir/.config" || { echo "Missing final OpenWrt .config." >&2; exit 1; }
+scripts_dir=$(cd "$(dirname "$0")" && pwd -P)
+bash "$scripts_dir/validate-no-zerotier.sh" config "$build_dir/.config"
+bash "$scripts_dir/validate-no-zerotier.sh" manifests "$build_dir/bin/targets"
 
 for package in iptables-mod-conntrack-extra kmod-ipt-conntrack-extra; do
     grep -Fxq "CONFIG_PACKAGE_${package}=y" "$build_dir/.config" || {
@@ -17,7 +20,7 @@ mapfile -d '' manifests < <(find "$target_dir" -mindepth 3 -maxdepth 3 \
     -type f -name '*.manifest' ! -name 'Packages.manifest' -print0)
 (("${#manifests[@]}" > 0)) || { echo "No firmware manifest was produced." >&2; exit 1; }
 for manifest in "${manifests[@]}"; do
-    for required in beszel-agent luci-app-openclash tailscale luci-app-tailscale-community zerotier luci-app-zerotier qemu-ga iptables-mod-conntrack-extra kmod-ipt-conntrack-extra; do
+    for required in beszel-agent luci-app-openclash tailscale luci-app-tailscale-community snmpd udpxy qemu-ga iptables-mod-conntrack-extra kmod-ipt-conntrack-extra; do
         grep -qE "^${required} - " "$manifest" || { echo "Missing package: $required ($manifest)" >&2; exit 1; }
     done
     if grep -qE '^(luci-app-(ssr-plus|nginx|frpc|frps|ddns|ddns-go)|nginx([_-][^ ]+)?|frpc|frps|ddns-go|ddns-scripts([_-][^ ]+)?) - ' "$manifest"; then

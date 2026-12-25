@@ -14,7 +14,8 @@
 - AdGuard Home 规则磁盘持久化、每天更新，MosDNS 同源 hosts 同步与缓存优化。
 - 基于 alecthw 修改版的 MosDNS，补充 stats_api；源码固定引用公开的 [Infinifar/mosdns](https://github.com/Infinifar/mosdns)。
 - Tailscale nftables 默认选项、connmark 依赖、LuCI 应用与防火墙重载兼容补丁。
-- ZeroTier、Beszel Agent 安装支持，Argon 主题依赖及安装完整性校验。
+- Beszel Agent 安装支持，Argon 主题依赖及安装完整性校验。两个目标均排除 ZeroTier。
+- Net-SNMP 5.9.4-r3 和 udpxy 1.0-25.2 由源码构建。
 - x86 的 QEMU Guest Agent；ShadowSocksR Plus 保持禁用。
 
 `Proxy` 保持手动选择，默认现有美国国家组，并新增可选 `US-AI`；其他选项、AI/Google 默认和国家组 Auto/Manual 行为不变。已有选择缓存不会因排序变化而迁移，详见 [Proxy 默认与选择持久化](docs/openclash-proxy-defaults.md)。公开模板仍无节点，须自行导入后使用。
@@ -26,7 +27,7 @@ Antigravity 与 Gemini（包括 Gemini 规则集）统一使用 `Google`，不�
 代理订阅和节点、账号密码及密码哈希、VPN 登录状态和私钥、ZeroTier 网络身份、Beszel 授权、私人域名及未授权的 IP/MAC、生产防火墙和其他网络拓扑、个人壁纸、原始备份与私有 GitLab 提交历史。下述明确保留的 LAN 地址和网关是例外。
 
 - 订阅文件只有 `proxies: []`，三个配置保留禁用的 Subscribe4AI HTTP 订阅示例。
-- Tailscale 不通告子网/出口，不启用中继，也没有登录状态；ZeroTier/Beszel 不自动加入或连接任何网络。
+- Tailscale 不通告子网/出口，不启用中继，也没有登录状态；Beszel 由用户自行配置 Hub 后连接。
 - OpenClash、AdGuard、VPN、监控服务默认不自动启用。AdGuard 管理地址及配置中的 Mihomo 外控仅监听回环地址。
 - 按明确要求保留 LAN 地址 `192.168.11.4`、网关 `192.168.11.1`；首次初始化时删除逻辑 WAN/WAN6 接口，并关闭 LAN 的 IPv4 DHCP 服务（dhcp.lan.ignore=1）。不存在的 WAN 接口不导致初始化失败。
 - 保留 LAN6 DHCPv6 客户端：绑定 LAN（兼容 device/ifname），尝试获取上游 IPv6 地址/前缀，不接受上游 DNS；不使用本机 LAN ip6assign。首个防火墙区域确为 lan 时将 lan6 加入其中。
@@ -56,7 +57,7 @@ GitHub Actions 中的 x86 / N1 构建均只接受手动触发；普通 push 不�
 1. 设置路由器管理密码，确认 LAN/DHCP/防火墙符合自己的拓扑。
 2. 配置 AdGuard 的本地账号、监听地址和需要的精确重写；默认重写列表为空。DNS 链路涉及 OpenClash 7874 / MosDNS 5335，先配置完整链路再启用 AdGuard。
 3. 在本地导入订阅，并设置 Mihomo 外控密钥和允许访问范围；US-AI 需要名称匹配的节点，空组按原规则拒绝回退。
-4. 按需登录 Tailscale、加入 ZeroTier，填写 Beszel hub/key/token；不要复用别人的设备状态文件。
+4. 按需登录 Tailscale 或填写 Beszel hub/key/token；不要复用别人的设备状态文件。
 5. 同源 DNS 示例默认使用 example.com 域名范围，部署时将同步脚本里的示例范围替换成自己的域名；不要另做相互循环的 DNS 转发。
 
 代码和外部组件的来源见 [CREDITS.md](CREDITS.md)，脱敏范围及检查边界见 [PUBLICATION.md](PUBLICATION.md)。原构建项目的 MIT 许可证保留，各子项目遵循自己的许可证；MosDNS 为 GPL-3.0。

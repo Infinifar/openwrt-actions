@@ -1,3 +1,8 @@
+## 2026-12-25 - Plugin maintenance
+
+- Exclude ZeroTier from x86 and N1, and verify its absence after defconfig and in firmware manifests. Remove its configuration and first-boot interface setup.
+- Align Net-SNMP and udpxy builds with the validated 5.9.4-r3 and 1.0-25.2 versions. Continue refreshing the existing release-driven plugins at build time.
+
 ## 2026-11-05 - US-AI includes all San Jose nodes
 
 - Remove only the numeric 5/6/7 condition in all three templates and the final overwrite. Include every name containing 美国圣何塞; preserve manual/stored selections, other routing and private data. Update regressions/docs; validate before push; no firmware build.

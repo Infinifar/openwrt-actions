@@ -99,16 +99,10 @@ do_common() {
     # Refuse an insufficient compiler before the expensive firmware build.
     python3 "$GITHUB_WORKSPACE/scripts/update-go-toolchain.py" prepare "$PWD"
 
-    # Replace the LEDE package-feed copy with the latest official OpenWrt
-    # ZeroTier package definition.  The LuCI application remains sourced from
-    # the freshly updated LEDE LuCI feed so that it matches this build's LuCI.
+    # Remove the old local recipe from cached build trees.
     rm -rf package/zerotier
-    dl_git_sub https://github.com/openwrt/packages package/zerotier net/zerotier master
-    [ -d feeds/luci/applications/luci-app-zerotier ] || {
-        echo "Error: Missing luci-app-zerotier in the refreshed LuCI feed"
-        return 1
-    }
-    echo "Info: ZeroTier LuCI feed @ $(git -C feeds/luci rev-parse --short=12 HEAD)"
+
+    bash "$GITHUB_WORKSPACE/scripts/prepare-plugin-recipes.sh" "$PWD"
 
     # move tailscale menu from Services to VPN
     find package/luci-app-tailscale-community -path '*/menu.d/*.json' | while read f; do

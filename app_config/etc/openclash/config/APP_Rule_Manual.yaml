@@ -626,7 +626,6 @@ rules:
   - AND,((RULE-SET,Claude),(NETWORK,UDP)),REJECT-DROP
   - AND,((RULE-SET,Claude),(IP-CIDR6,::/0,no-resolve)),REJECT-DROP
   - RULE-SET,Claude,Claude
-  # - PROCESS-NAME,zerotier-one,DIRECT
 
   # Local network, should be resolve
   - RULE-SET,Lan,DIRECT

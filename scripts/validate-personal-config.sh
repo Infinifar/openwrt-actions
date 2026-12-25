@@ -27,7 +27,9 @@ adguard="app_config/etc/AdGuardHome/AdGuardHome.yaml"
 mosdns="app_config/etc/mosdns/config_custom.yaml"
 openclash_uci="app_config/etc/config/openclash"
 
+test ! -e app_config/etc/config/zerotier || fail "ZeroTier configuration must not be bundled"
 for target_config in user/lede-openclash-x86-amd64/config.diff user/lede-common-n1-arm64/config.diff; do
+    bash scripts/validate-no-zerotier.sh config "$target_config"
     for package in iptables-mod-conntrack-extra kmod-ipt-conntrack-extra; do
         grep -Fxq "CONFIG_PACKAGE_${package}=y" "$target_config" || \
             fail "$package must be built into the firmware image in $target_config"
