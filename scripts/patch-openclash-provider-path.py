@@ -31,6 +31,11 @@ REPLACEMENT = '''      else
          end
       " >> $LOG_FILE 2>&1
 
+      if ! ruby -E UTF-8 /etc/openclash/custom/openclash_subscription_policy.rb apply "$provider_path_file" >> "$LOG_FILE" 2>&1; then
+         LOG_OUT "Error: Failed to apply the subscription download policy."
+         return 1
+      fi
+
       LOG_OUT "Step 4: Start Running The Clash Core..."'''
 
 
@@ -38,6 +43,8 @@ def patch(path: Path) -> None:
     source = path.read_text()
     if source.count(ANCHOR) != 1 or "firmware: preserve direct Subscribe provider path" in source:
         raise ValueError("OpenClash provider-path contract changed or was already patched")
+    if 'procd_set_param group "nogroup"' not in source or "skgid == 65534 counter return" not in source:
+        raise ValueError("OpenClash subscription direct-output exemption changed")
     path.write_text(source.replace(ANCHOR, REPLACEMENT, 1))
 
 

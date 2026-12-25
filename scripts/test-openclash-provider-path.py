@@ -10,7 +10,8 @@ spec = importlib.util.spec_from_file_location("provider_patch", ROOT / "scripts/
 patcher = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(patcher)
 
-SOURCE = "start_run_core\n" + patcher.ANCHOR + "\n"
+EXEMPTION = 'procd_set_param group "nogroup"\nnft add rule inet fw4 openclash_output skgid == 65534 counter return\n'
+SOURCE = "start_run_core\n" + EXEMPTION + patcher.ANCHOR + "\n"
 
 
 class ProviderPathTests(unittest.TestCase):
@@ -31,6 +32,13 @@ class ProviderPathTests(unittest.TestCase):
             path = Path(folder) / "openclash"
             path.write_text(SOURCE.replace("Quick Start Mode", "Quick Start Changed"))
             with self.assertRaises(ValueError):
+                patcher.patch(path)
+
+    def test_missing_direct_output_exemption_is_rejected(self):
+        with tempfile.TemporaryDirectory(prefix="openclash-provider-path-") as folder:
+            path = Path(folder) / "openclash"
+            path.write_text(SOURCE.replace("skgid == 65534 counter return", ""))
+            with self.assertRaisesRegex(ValueError, "direct-output exemption"):
                 patcher.patch(path)
 
 

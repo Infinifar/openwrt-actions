@@ -250,6 +250,15 @@ proxy-providers:
   #     interval: 1800
   #     lazy: true
 
+listeners:
+  - name: subscription-download
+    type: socks
+    listen: 127.0.0.1
+    port: 17914
+    udp: false
+    users: []
+    proxy: Subscription
+
 proxy-groups:
   - name: Proxy
     icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@main/png/clash.png
@@ -267,6 +276,11 @@ proxy-groups:
       - 🇺🇳 Special
       - 🛫 Airport
       - US-AI
+  - name: Subscription
+    type: select
+    proxies: [DIRECT, Proxy]
+    default-selected: DIRECT
+    include-all: true
   - name: Domestic
     icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@main/png/router.png
     type: select

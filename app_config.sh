@@ -120,6 +120,8 @@ if [ -d "$GITHUB_WORKSPACE/$APP_CONFIG_DIR" ]; then
         find $LUCI_APP_OPENCLASH_DIR/root/etc/openclash/custom -type f -name '*.sh' -exec chmod 755 {} \;
         python3 -B "$GITHUB_WORKSPACE/scripts/patch-openclash-provider-path.py" \
             "$LUCI_APP_OPENCLASH_DIR/root/etc/init.d/openclash"
+        python3 -B "$GITHUB_WORKSPACE/scripts/patch-openclash-subscription.py" \
+            "$LUCI_APP_OPENCLASH_DIR/root/usr/share/openclash/openclash.sh"
 
         openclash_arch="${build_arch}"
         case "${build_arch}" in
