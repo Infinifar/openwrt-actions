@@ -9,6 +9,8 @@ module OpenClashServicePolicy
   VIDEO_PROVIDERS = %w[TikTok Disney Netflix AmazonPrimeVideo HBO GlobalMedia GlobalMedia_Domain].freeze
   GAME_GROUPS = %w[Steam Epic UBI Ubisoft Nintendo Xbox].freeze
   VIDEO_GROUPS = %w[TikTok DisneyPlus Netflix AmazonPrimeVideo HBO GlobalMedia].freeze
+  SPECIAL = '🇺🇳 Special'.freeze
+  RULE_ACTION = /,(?<action>(?!(?:no-resolve|src)(?:,|\z))[^,]+)(?<flags>(?:,(?:no-resolve|src))*)\z/
   RETIRED = ((VIDEO_GROUPS + %w[PayPal Speedtest]).to_h { |name| [name, 'Proxy'] }
              .merge(GAME_GROUPS.to_h { |name| [name, 'Games'] })).freeze
   PROVIDERS = ((VIDEO_PROVIDERS + %w[PayPal Speedtest]).to_h { |name| [name, 'Proxy'] }
@@ -26,13 +28,17 @@ module OpenClashServicePolicy
     # qualifiers on normal rules, including logical rules with nested commas.
     return rule if rule.start_with?('SUB-RULE,')
 
-    rule.sub(/,(?<action>(?!(?:no-resolve|src)(?:,|\z))[^,]+)(?<flags>(?:,(?:no-resolve|src))*)\z/) do
+    rule.sub(RULE_ACTION) do
       action = Regexp.last_match(:action)
       flags = Regexp.last_match(:flags)
       prefix = Regexp.last_match.pre_match
       provider = prefix[/\ARULE-SET,([^,]+)\z/, 1]
       ",#{provider_targets[provider] || RETIRED.fetch(action, action)}#{flags}"
     end
+  end
+
+  def self.retired_group?(name)
+    name == SPECIAL || RETIRED.key?(name)
   end
 
   def self.install(config)
@@ -45,14 +51,25 @@ module OpenClashServicePolicy
 
     countries = names.grep(/\A[\u{1F1E6}-\u{1F1FF}]{2} [A-Z]{2}\z/u)
     japan = countries.find { |name| name.end_with?(' JP') } || 'Proxy'
-    groups.reject! { |group| RETIRED.key?(group['name']) }
+    groups.reject! { |group| retired_group?(group['name']) }
     groups.each do |group|
-      if ([group['default-selected']] + Array(group['proxies'])).any? { |name| RETIRED.key?(name) }
+      choices = Array(group['proxies'])
+      if choices.include?(SPECIAL)
+        choices = choices.reject { |name| name == SPECIAL }
+        raise 'a selector has no candidates after removing Special' if choices.empty?
+
+        group['proxies'] = choices
+      end
+      if ([group['default-selected']] + choices).any? { |name| retired_group?(name) }
         raise 'a retained selector references a retired group'
       end
     end
-    if Array(config['listeners']).any? { |listener| RETIRED.key?(listener['proxy']) }
+    if Array(config['listeners']).any? { |listener| retired_group?(listener['proxy']) }
       raise 'a listener references a retired group'
+    end
+    all_rules = config.fetch('rules') + config.fetch('sub-rules', {}).values.flatten(1)
+    if all_rules.any? { |rule| !rule.start_with?('SUB-RULE,') && rule[RULE_ACTION, :action] == SPECIAL }
+      raise 'a rule references Special'
     end
     youtube = selector('YouTube', japan, countries).merge('icon' => YOUTUBE_ICON)
     [youtube, selector('Games', 'DIRECT', countries)].each do |desired|

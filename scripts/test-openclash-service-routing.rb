@@ -6,6 +6,7 @@ require 'yaml'
 ROOT = File.expand_path('..', __dir__)
 HELPER = File.join(ROOT, 'app_config/etc/openclash/custom/openclash_service_policy.rb')
 PROFILE_NAMES = %w[APP_Rule_Auto.yaml APP_Rule_Manual.yaml Only_CN_Rule_Auto.yaml].freeze
+SPECIAL = '🇺🇳 Special'.freeze
 GAME_PROVIDERS = %w[Steam Epic UBI Ubisoft Nintendo Xbox].freeze
 VIDEO_TARGETS = {
   'TikTok' => 'TikTok', 'Disney' => 'DisneyPlus', 'Netflix' => 'Netflix',
@@ -87,6 +88,9 @@ end
 
 def check_routing(config, label)
   rules = config.fetch('rules')
+  groups = config.fetch('proxy-groups')
+  check(groups.none? { |entry| entry['name'] == SPECIAL || entry['default-selected'] == SPECIAL ||
+                             Array(entry['proxies']).include?(SPECIAL) }, "#{label} retained a Special selector reference")
   youtube = group(config, 'YouTube')
   games = group(config, 'Games')
   check(youtube && youtube['type'] == 'select', "#{label} must provide a manual YouTube selector")
@@ -165,6 +169,44 @@ Dir.mktmpdir('openclash-service-test-') do |directory|
   check(group(current, 'Google') == group(minimal, 'Google'), 'Google selector changed')
   check_idempotence(path)
 
+  special_profile = Marshal.load(Marshal.dump(current))
+  lookalike = '🇺🇳 Special Backup'
+  special_profile['proxy-groups'] += [
+    selector(SPECIAL, 'REJECT'), selector(lookalike, 'Proxy'), selector('US-AI', 'REJECT'),
+    selector('Apple', 'Domestic', SPECIAL, lookalike, 'DIRECT'),
+    selector('Microsoft', 'Domestic', 'Proxy', SPECIAL, '🇯🇵 JP')
+  ]
+  proxy = group(special_profile, 'Proxy')
+  proxy['proxies'] = ['🇺🇸 US', 'DIRECT', SPECIAL, '🇯🇵 JP', lookalike, 'US-AI']
+  proxy['default-selected'] = '🇺🇸 US'
+  special_profile['profile'] = { 'store-selected' => true }
+  special_profile['rules'].insert(-2, "DOMAIN,lookalike.example.invalid,#{lookalike}")
+
+  expected = Marshal.load(Marshal.dump(special_profile))
+  expected.fetch('proxy-groups').reject! { |entry| entry['name'] == SPECIAL }
+  group(expected, 'Proxy')['proxies'] = ['🇺🇸 US', 'DIRECT', '🇯🇵 JP', lookalike, 'US-AI']
+  group(expected, 'Apple')['proxies'] = ['Domestic', lookalike, 'DIRECT']
+  group(expected, 'Microsoft')['proxies'] = ['Domestic', 'Proxy', '🇯🇵 JP']
+  File.write(path, YAML.dump(special_profile))
+  apply_policy(path)
+  migrated = load_profile(path)
+  check_routing(migrated, 'Special migration')
+  check(migrated == expected, 'Special migration changed an unrelated setting or candidate order')
+  check_idempotence(path)
+
+  special_conflicts = [
+    ->(config) { group(config, 'Proxy')['default-selected'] = SPECIAL },
+    ->(config) { config['listeners'] = [{ 'name' => 'fixture', 'type' => 'socks', 'proxy' => SPECIAL }] },
+    ->(config) { config.fetch('rules').insert(-2, "IP-CIDR,192.0.2.0/24,#{SPECIAL},no-resolve") },
+    ->(config) { config['sub-rules'] = { 'fixture' => ["DOMAIN,retired.example.invalid,#{SPECIAL}"] } }
+  ]
+  special_conflicts.each do |introduce_conflict|
+    conflict = Marshal.load(Marshal.dump(special_profile))
+    introduce_conflict.call(conflict)
+    File.write(path, YAML.dump(conflict))
+    apply_policy(path, success: false)
+  end
+
   legacy = minimal_profile
   legacy['proxy-groups'] += (GAME_PROVIDERS - ['UBI'] + VIDEO_TARGETS.values.uniq + %w[PayPal Speedtest]).map do |name|
     selector(name, 'Proxy')
@@ -206,4 +248,4 @@ Dir.mktmpdir('openclash-service-test-') do |directory|
   apply_policy(path, success: false)
 end
 
-puts 'Service routing regression passed for all three templates, minimal and legacy migrations, unmanaged input, collisions, and repeated overwrite'
+puts 'Service routing regression passed for all three templates, Special and legacy migrations, unmanaged input, collisions, and repeated overwrite'

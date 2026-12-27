@@ -273,7 +273,6 @@ proxy-groups:
       - 🇬🇧 UK
       - 🇰🇷 KR
       - 🇮🇳 IN
-      - 🇺🇳 Special
       - 🛫 Airport
       - US-AI
   - name: Subscription
@@ -309,7 +308,6 @@ proxy-groups:
       - 🇸🇬 SG
       - 🇯🇵 JP
       - 🇨🇳 TW
-      - 🇺🇳 Special
 
   # Media
   - name: Spotify
@@ -421,7 +419,6 @@ proxy-groups:
       - 🇺🇸 US
       - 🇨🇳 TW
       - 🇰🇷 KR
-      - 🇺🇳 Special
 
   # Final
   - name: Final
@@ -481,12 +478,6 @@ proxy-groups:
     type: select
     include-all-providers: true
     filter: (?i)(印度|孟买|新德里|班加罗尔|India)
-
-  - name: 🇺🇳 Special
-    icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@main/png/networking-toolbox.png
-    type: select
-    include-all-providers: true
-    filter: ^(?i)(?!.*(港|HK|Hong|新加坡|坡|狮城|SG|Singapore|(\b日((?!用).)+)|日本|川日|东京|大阪|泉日|埼玉|沪日|深日|JP|Japan|\b美|美国|波特兰|达拉斯|俄勒冈|凤凰城|费利蒙|硅谷|拉斯维加斯|洛杉矶|圣何塞|圣克拉拉|西雅图|芝加哥|\bUS|(United States)|台|新北|彰化|TW|Tai|英国|UK|伦敦|(United Kingdom)|GBR|KR|Korea|KOR|首尔|韩|韓|印度|孟买|新德里|班加罗尔|India))
 
   # All
   - name: 🛫 Airport
