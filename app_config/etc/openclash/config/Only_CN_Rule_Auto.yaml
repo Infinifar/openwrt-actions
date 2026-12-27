@@ -311,6 +311,25 @@ proxy-groups:
     include-all-providers: true
     include-all-proxies: true
     empty-fallback: REJECT
+  - name: YouTube
+    type: select
+    proxies:
+    - "\U0001F1EF\U0001F1F5 JP"
+    - Proxy
+    - "\U0001F1ED\U0001F1F0 HK"
+    - "\U0001F1F8\U0001F1EC SG"
+    - "\U0001F1FA\U0001F1F8 US"
+    default-selected: "\U0001F1EF\U0001F1F5 JP"
+  - name: Games
+    type: select
+    proxies:
+    - DIRECT
+    - Proxy
+    - "\U0001F1ED\U0001F1F0 HK"
+    - "\U0001F1F8\U0001F1EC SG"
+    - "\U0001F1EF\U0001F1F5 JP"
+    - "\U0001F1FA\U0001F1F8 US"
+    default-selected: DIRECT
   - name: Google
     icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/google.png
     type: select
@@ -439,6 +458,13 @@ rules:
   - RULE-SET,Lan,DIRECT
 
   # Custom force
+  - DOMAIN-SUFFIX,youtube.com,YouTube
+  - DOMAIN-SUFFIX,youtube-nocookie.com,YouTube
+  - DOMAIN-SUFFIX,youtu.be,YouTube
+  - DOMAIN-SUFFIX,ytimg.com,YouTube
+  - DOMAIN-SUFFIX,googlevideo.com,YouTube
+  - DOMAIN,youtubei.googleapis.com,YouTube
+  - DOMAIN,youtube.googleapis.com,YouTube
   - RULE-SET,CustomDirect,Domestic
   - RULE-SET,CustomProxy,Proxy
   - RULE-SET,Direct,Domestic
@@ -467,6 +493,13 @@ rules:
   - RULE-SET,Gemini,Google
   - RULE-SET,Copilot,AI
   - RULE-SET,Google,Google
+  - RULE-SET,PayPal,Proxy
+  - RULE-SET,Steam,Games
+  - RULE-SET,Epic,Games
+  - RULE-SET,UBI,Games
+  - RULE-SET,Ubisoft,Games
+  - RULE-SET,Nintendo,Games
+  - RULE-SET,Xbox,Games
   - RULE-SET,Speedtest,Domestic
 
   # China Media
@@ -486,6 +519,48 @@ rules:
   - MATCH,Final
 
 rule-providers:
+  PayPal:
+    type: http
+    behavior: classical
+    url: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/PayPal/PayPal.yaml
+    path: "./rule_provider/PayPal.yaml"
+    interval: 43200
+  Steam:
+    type: http
+    behavior: classical
+    url: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Steam/Steam.yaml
+    path: "./rule_provider/Steam.yaml"
+    interval: 43200
+  Epic:
+    type: http
+    behavior: classical
+    url: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Epic/Epic.yaml
+    path: "./rule_provider/Epic.yaml"
+    interval: 43200
+  UBI:
+    type: http
+    behavior: classical
+    url: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/UBI/UBI.yaml
+    path: "./rule_provider/UBI.yaml"
+    interval: 43200
+  Ubisoft:
+    type: http
+    behavior: classical
+    url: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Ubisoft/Ubisoft.yaml
+    path: "./rule_provider/Ubisoft.yaml"
+    interval: 43200
+  Nintendo:
+    type: http
+    behavior: classical
+    url: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Nintendo/Nintendo.yaml
+    path: "./rule_provider/Nintendo.yaml"
+    interval: 43200
+  Xbox:
+    type: http
+    behavior: classical
+    url: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Xbox/Xbox.yaml
+    path: "./rule_provider/Xbox.yaml"
+    interval: 43200
   GitHub:
     type: http
     behavior: classical

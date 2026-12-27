@@ -312,37 +312,6 @@ proxy-groups:
       - 🇺🇳 Special
 
   # Media
-  - name: TikTok
-    icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/tiktok.png
-    type: select
-    proxies:
-      - 🇺🇸 US
-      - 🇭🇰 HK
-      - 🇸🇬 SG
-      - 🇯🇵 JP
-      - 🇨🇳 TW
-      - Proxy
-      - Domestic
-  - name: DisneyPlus
-    icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/disney-plus.png
-    type: select
-    proxies:
-      - 🇸🇬 SG
-      - 🇭🇰 HK
-      - 🇯🇵 JP
-      - 🇺🇸 US
-      - 🇨🇳 TW
-      - Proxy
-  - name: Netflix
-    icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/netflix.png
-    type: select
-    proxies:
-      - 🇸🇬 SG
-      - 🇭🇰 HK
-      - 🇯🇵 JP
-      - 🇺🇸 US
-      - 🇨🇳 TW
-      - Proxy
   - name: Spotify
     icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/spotify.png
     type: select
@@ -354,18 +323,6 @@ proxy-groups:
       - 🇨🇳 TW
       - 🇮🇳 IN
       - Proxy
-  - name: GlobalMedia
-    icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/youtube.png
-    type: select
-    proxies:
-      - 🇺🇸 US
-      - 🇭🇰 HK
-      - 🇸🇬 SG
-      - 🇯🇵 JP
-      - 🇨🇳 TW
-      - Proxy
-
-  # Other
   - name: Telegram
     icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/telegram.png
     type: select
@@ -387,17 +344,6 @@ proxy-groups:
       - 🇯🇵 JP
       - 🇺🇸 US
       - 🇨🇳 TW
-  - name: PayPal
-    icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/paypal.png
-    type: select
-    proxies:
-      - 🇺🇸 US
-      - 🇭🇰 HK
-      - 🇸🇬 SG
-      - 🇯🇵 JP
-      - 🇨🇳 TW
-      - Proxy
-      - Domestic
   - name: AI
     icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/openai.png
     type: select
@@ -419,6 +365,33 @@ proxy-groups:
     include-all-providers: true
     include-all-proxies: true
     empty-fallback: REJECT
+  - name: YouTube
+    type: select
+    proxies:
+    - "\U0001F1EF\U0001F1F5 JP"
+    - Proxy
+    - "\U0001F1ED\U0001F1F0 HK"
+    - "\U0001F1F8\U0001F1EC SG"
+    - "\U0001F1FA\U0001F1F8 US"
+    - "\U0001F1E8\U0001F1F3 TW"
+    - "\U0001F1EC\U0001F1E7 UK"
+    - "\U0001F1F0\U0001F1F7 KR"
+    - "\U0001F1EE\U0001F1F3 IN"
+    default-selected: "\U0001F1EF\U0001F1F5 JP"
+  - name: Games
+    type: select
+    proxies:
+    - DIRECT
+    - Proxy
+    - "\U0001F1ED\U0001F1F0 HK"
+    - "\U0001F1F8\U0001F1EC SG"
+    - "\U0001F1EF\U0001F1F5 JP"
+    - "\U0001F1FA\U0001F1F8 US"
+    - "\U0001F1E8\U0001F1F3 TW"
+    - "\U0001F1EC\U0001F1E7 UK"
+    - "\U0001F1F0\U0001F1F7 KR"
+    - "\U0001F1EE\U0001F1F3 IN"
+    default-selected: DIRECT
   - name: Google
     icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/google.png
     type: select
@@ -452,67 +425,6 @@ proxy-groups:
       - 🇸🇬 SG
       - 🇯🇵 JP
       - 🇭🇰 HK
-  - name: Steam
-    icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/steam.png
-    type: select
-    proxies:
-      - Domestic
-      - Proxy
-      - 🇭🇰 HK
-      - 🇸🇬 SG
-      - 🇯🇵 JP
-      - 🇺🇸 US
-      - 🇨🇳 TW
-      - 🇺🇳 Special
-  - name: Epic
-    icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/epic-games.png
-    type: select
-    proxies:
-      - Domestic
-      - Proxy
-      - 🇭🇰 HK
-      - 🇸🇬 SG
-      - 🇯🇵 JP
-      - 🇺🇸 US
-      - 🇨🇳 TW
-      - 🇺🇳 Special
-  - name: Ubisoft
-    icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/gamevault.png
-    type: select
-    proxies:
-      - Domestic
-      - Proxy
-      - 🇭🇰 HK
-      - 🇸🇬 SG
-      - 🇯🇵 JP
-      - 🇺🇸 US
-      - 🇨🇳 TW
-      - 🇺🇳 Special
-  - name: Nintendo
-    icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/nintendo.png
-    type: select
-    proxies:
-      - Domestic
-      - Proxy
-      - 🇭🇰 HK
-      - 🇸🇬 SG
-      - 🇯🇵 JP
-      - 🇺🇸 US
-      - 🇨🇳 TW
-      - 🇺🇳 Special
-  - name: Xbox
-    icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/xbox.png
-    type: select
-    proxies:
-      - Domestic
-      - Proxy
-      - 🇭🇰 HK
-      - 🇸🇬 SG
-      - 🇯🇵 JP
-      - 🇺🇸 US
-      - 🇨🇳 TW
-      - 🇰🇷 KR
-      - 🇺🇳 Special
   - name: Microsoft
     icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/microsoft.png
     type: select
@@ -631,6 +543,13 @@ rules:
   - RULE-SET,Lan,DIRECT
 
   # Custom force
+  - DOMAIN-SUFFIX,youtube.com,YouTube
+  - DOMAIN-SUFFIX,youtube-nocookie.com,YouTube
+  - DOMAIN-SUFFIX,youtu.be,YouTube
+  - DOMAIN-SUFFIX,ytimg.com,YouTube
+  - DOMAIN-SUFFIX,googlevideo.com,YouTube
+  - DOMAIN,youtubei.googleapis.com,YouTube
+  - DOMAIN,youtube.googleapis.com,YouTube
   - RULE-SET,CustomDirect,Domestic
   - RULE-SET,CustomProxy,Proxy
   - RULE-SET,Direct,Domestic
@@ -661,27 +580,27 @@ rules:
   - RULE-SET,Google,Google
   - RULE-SET,Telegram,Telegram
   - RULE-SET,Speedtest,Speedtest
-  - RULE-SET,PayPal,PayPal
-  - RULE-SET,Steam,Steam
-  - RULE-SET,Epic,Epic
-  - RULE-SET,UBI,Ubisoft
-  - RULE-SET,Ubisoft,Ubisoft
-  - RULE-SET,Nintendo,Nintendo
-  - RULE-SET,Xbox,Xbox
+  - RULE-SET,PayPal,Proxy
+  - RULE-SET,Steam,Games
+  - RULE-SET,Epic,Games
+  - RULE-SET,UBI,Games
+  - RULE-SET,Ubisoft,Games
+  - RULE-SET,Nintendo,Games
+  - RULE-SET,Xbox,Games
   - RULE-SET,Microsoft,Microsoft
 
   # China Media
   - RULE-SET,ChinaMedia,Domestic
 
   # Media
-  - RULE-SET,TikTok,TikTok
-  - RULE-SET,Disney,DisneyPlus
-  - RULE-SET,Netflix,Netflix
+  - RULE-SET,TikTok,Proxy
+  - RULE-SET,Disney,Proxy
+  - RULE-SET,Netflix,Proxy
   - RULE-SET,Spotify,Spotify
-  - RULE-SET,AmazonPrimeVideo,GlobalMedia
-  - RULE-SET,HBO,GlobalMedia
-  - RULE-SET,GlobalMedia,GlobalMedia
-  - RULE-SET,GlobalMedia_Domain,GlobalMedia
+  - RULE-SET,AmazonPrimeVideo,Proxy
+  - RULE-SET,HBO,Proxy
+  - RULE-SET,GlobalMedia,Proxy
+  - RULE-SET,GlobalMedia_Domain,Proxy
 
   # Force proxy
   - RULE-SET,ProxyLite,Proxy

@@ -1,3 +1,8 @@
+## 2026-12-27 - OpenClash service routing
+
+- Route YouTube web, thumbnails, player APIs and video delivery through one manual selector. Collapse platform routes under Games, with DIRECT as the default.
+- Route PayPal and the existing video provider rules through Proxy. Retain the Spotify selector in the APP profiles.
+
 ## 2026-12-25 - Plugin maintenance
 
 - Exclude ZeroTier from x86 and N1, and verify its absence after defconfig and in firmware manifests. Remove its configuration and first-boot interface setup.

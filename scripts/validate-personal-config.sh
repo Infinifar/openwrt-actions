@@ -120,6 +120,7 @@ python3 -B scripts/test-openclash-provider-path.py
 ruby scripts/test-openclash-subscription.rb
 ruby scripts/test-openclash-google-routing.rb
 ruby scripts/test-openclash-github-routing.rb
+ruby scripts/test-openclash-service-routing.rb
 ruby scripts/test-openclash-claude-policy.rb
 ruby scripts/test-openclash-docker-policy.rb
 

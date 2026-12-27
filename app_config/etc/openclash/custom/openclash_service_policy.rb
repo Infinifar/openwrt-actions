@@ -1,0 +1,115 @@
+#!/usr/bin/env ruby
+require 'yaml'
+
+module OpenClashServicePolicy
+  YOUTUBE = %w[youtube.com youtube-nocookie.com youtu.be ytimg.com googlevideo.com]
+            .map { |domain| "DOMAIN-SUFFIX,#{domain},YouTube" }
+            .concat(%w[youtubei.googleapis.com youtube.googleapis.com].map { |host| "DOMAIN,#{host},YouTube" }).freeze
+  GAME_PROVIDERS = %w[Steam Epic UBI Ubisoft Nintendo Xbox].freeze
+  VIDEO_PROVIDERS = %w[TikTok Disney Netflix AmazonPrimeVideo HBO GlobalMedia GlobalMedia_Domain].freeze
+  GAME_GROUPS = %w[Steam Epic UBI Ubisoft Nintendo Xbox].freeze
+  VIDEO_GROUPS = %w[TikTok DisneyPlus Netflix AmazonPrimeVideo HBO GlobalMedia].freeze
+  RETIRED = ((VIDEO_GROUPS + ['PayPal']).to_h { |name| [name, 'Proxy'] }
+             .merge(GAME_GROUPS.to_h { |name| [name, 'Games'] })).freeze
+  PROVIDERS = ((VIDEO_PROVIDERS + ['PayPal']).to_h { |name| [name, 'Proxy'] }
+               .merge(GAME_PROVIDERS.to_h { |name| [name, 'Games'] })).freeze
+  PROVIDER_ROOT = 'https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash'.freeze
+
+  def self.selector(name, default, options)
+    { 'name' => name, 'type' => 'select', 'proxies' => [default, 'Proxy', *options].uniq,
+      'default-selected' => default }
+  end
+
+  def self.with_target(rule, provider_targets)
+    # A SUB-RULE target is a rule-list name, not an outbound. Keep all
+    # qualifiers on normal rules, including logical rules with nested commas.
+    return rule if rule.start_with?('SUB-RULE,')
+
+    rule.sub(/,(?<action>(?!(?:no-resolve|src)(?:,|\z))[^,]+)(?<flags>(?:,(?:no-resolve|src))*)\z/) do
+      action = Regexp.last_match(:action)
+      flags = Regexp.last_match(:flags)
+      prefix = Regexp.last_match.pre_match
+      provider = prefix[/\ARULE-SET,([^,]+)\z/, 1]
+      ",#{provider_targets[provider] || RETIRED.fetch(action, action)}#{flags}"
+    end
+  end
+
+  def self.install(config)
+    groups = config['proxy-groups']
+    providers = config['rule-providers']
+    return unless groups.is_a?(Array) && providers.is_a?(Hash)
+    names = groups.map { |group| group.fetch('name') }
+    return unless %w[Proxy Google].all? { |name| names.include?(name) } &&
+                  %w[CustomDirect GameDownloadCN Google].all? { |name| providers.key?(name) }
+
+    countries = names.grep(/\A[\u{1F1E6}-\u{1F1FF}]{2} [A-Z]{2}\z/u)
+    japan = countries.find { |name| name.end_with?(' JP') } || 'Proxy'
+    groups.reject! { |group| RETIRED.key?(group['name']) }
+    groups.each do |group|
+      if ([group['default-selected']] + Array(group['proxies'])).any? { |name| RETIRED.key?(name) }
+        raise 'a retained selector references a retired group'
+      end
+    end
+    if Array(config['listeners']).any? { |listener| RETIRED.key?(listener['proxy']) }
+      raise 'a listener references a retired group'
+    end
+    [selector('YouTube', japan, countries), selector('Games', 'DIRECT', countries)].each do |desired|
+      existing = groups.select { |group| group['name'] == desired['name'] }
+      next if existing == [desired]
+      raise 'a dedicated selector conflicts with the managed group' unless existing.empty?
+
+      groups.insert(groups.index { |group| group['name'] == 'Google' }, desired)
+    end
+
+    rules = config.fetch('rules').reject { |rule| YOUTUBE.include?(rule) }
+    custom_direct = rules.index('RULE-SET,CustomDirect,Domestic')
+    google = rules.index('RULE-SET,Google,Google')
+    raise 'routing priority anchors are missing or out of order' unless custom_direct && google && custom_direct < google
+
+    rules.insert(custom_direct, *YOUTUBE)
+    rules.map! { |rule| with_target(rule, PROVIDERS) }
+    new_rules = (['PayPal'] + GAME_PROVIDERS).filter_map do |name|
+      providers[name] ||= {
+        'type' => 'http', 'behavior' => 'classical', 'url' => "#{PROVIDER_ROOT}/#{name}/#{name}.yaml",
+        'path' => "./rule_provider/#{name}.yaml", 'interval' => 43_200
+      }
+      "RULE-SET,#{name},#{PROVIDERS.fetch(name)}" unless rules.any? { |rule| rule.start_with?("RULE-SET,#{name},") }
+    end
+    rules.insert(rules.index('RULE-SET,Google,Google') + 1, *new_rules)
+    config['rules'] = rules
+    config.fetch('sub-rules', {}).transform_values! { |list| list.map { |rule| with_target(rule, PROVIDERS) } }
+  end
+
+  def self.apply(path)
+    config = YAML.safe_load_file(path, aliases: true)
+    before = YAML.dump(config)
+    install(config)
+    after = YAML.dump(config)
+    return if before == after
+
+    stat = File.stat(path)
+    tmp = "#{path}.service-policy.#{$$}"
+    created = false
+    begin
+      File.open(tmp, File::WRONLY | File::CREAT | File::EXCL, stat.mode & 0o777) do |file|
+        created = true
+        file.write(after)
+        file.flush
+        file.fsync
+      end
+      File.chown(stat.uid, stat.gid, tmp)
+      File.chmod(stat.mode & 0o777, tmp)
+      File.rename(tmp, path)
+    ensure
+      File.unlink(tmp) if created && File.exist?(tmp)
+    end
+  end
+end
+
+if $PROGRAM_NAME == __FILE__
+  begin
+    OpenClashServicePolicy.apply(ARGV.fetch(0))
+  rescue StandardError
+    abort 'OpenClash service policy failed. Check selector conflicts and rule priority anchors.'
+  end
+end
