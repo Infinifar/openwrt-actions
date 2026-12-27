@@ -10,6 +10,9 @@ module OpenClashServicePolicy
   GAME_GROUPS = %w[Steam Epic UBI Ubisoft Nintendo Xbox].freeze
   VIDEO_GROUPS = %w[TikTok DisneyPlus Netflix AmazonPrimeVideo HBO GlobalMedia].freeze
   SPECIAL = '🇺🇳 Special'.freeze
+  LEGACY_AIRPORT = '🛫 Airport'.freeze
+  OTHERS = 'Others'.freeze
+  AIRPORT_ICON = 'https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@main/png/air-trail.png'.freeze
   RULE_ACTION = /,(?<action>(?!(?:no-resolve|src)(?:,|\z))[^,]+)(?<flags>(?:,(?:no-resolve|src))*)\z/
   RETIRED = ((VIDEO_GROUPS + %w[PayPal Speedtest]).to_h { |name| [name, 'Proxy'] }
              .merge(GAME_GROUPS.to_h { |name| [name, 'Games'] })).freeze
@@ -23,7 +26,7 @@ module OpenClashServicePolicy
       'default-selected' => default }
   end
 
-  def self.with_target(rule, provider_targets)
+  def self.with_target(rule, provider_targets, action_targets)
     # A SUB-RULE target is a rule-list name, not an outbound. Keep all
     # qualifiers on normal rules, including logical rules with nested commas.
     return rule if rule.start_with?('SUB-RULE,')
@@ -33,12 +36,30 @@ module OpenClashServicePolicy
       flags = Regexp.last_match(:flags)
       prefix = Regexp.last_match.pre_match
       provider = prefix[/\ARULE-SET,([^,]+)\z/, 1]
-      ",#{provider_targets[provider] || RETIRED.fetch(action, action)}#{flags}"
+      ",#{provider_targets[provider] || action_targets.fetch(action, action)}#{flags}"
     end
   end
 
   def self.retired_group?(name)
     name == SPECIAL || RETIRED.key?(name)
+  end
+
+  def self.rename_airport(groups, listeners)
+    legacy = groups.select { |group| group['name'] == LEGACY_AIRPORT }
+    return false if legacy.empty?
+
+    unless legacy.length == 1 && legacy.first.values_at('type', 'include-all-providers', 'icon') == ['select', true, AIRPORT_ICON] &&
+           groups.none? { |group| group['name'] == OTHERS }
+      raise 'conflicting Others selector'
+    end
+
+    legacy.first['name'] = OTHERS
+    groups.each do |group|
+      group['proxies']&.map! { |name| name == LEGACY_AIRPORT ? OTHERS : name }
+      group['default-selected'] = OTHERS if group['default-selected'] == LEGACY_AIRPORT
+    end
+    listeners.each { |listener| listener['proxy'] = OTHERS if listener['proxy'] == LEGACY_AIRPORT }
+    true
   end
 
   def self.install(config)
@@ -51,6 +72,8 @@ module OpenClashServicePolicy
 
     countries = names.grep(/\A[\u{1F1E6}-\u{1F1FF}]{2} [A-Z]{2}\z/u)
     japan = countries.find { |name| name.end_with?(' JP') } || 'Proxy'
+    listeners = Array(config['listeners'])
+    action_targets = rename_airport(groups, listeners) ? RETIRED.merge(LEGACY_AIRPORT => OTHERS) : RETIRED
     groups.reject! { |group| retired_group?(group['name']) }
     groups.each do |group|
       choices = Array(group['proxies'])
@@ -64,7 +87,7 @@ module OpenClashServicePolicy
         raise 'a retained selector references a retired group'
       end
     end
-    if Array(config['listeners']).any? { |listener| retired_group?(listener['proxy']) }
+    if listeners.any? { |listener| retired_group?(listener['proxy']) }
       raise 'a listener references a retired group'
     end
     all_rules = config.fetch('rules') + config.fetch('sub-rules', {}).values.flatten(1)
@@ -90,7 +113,7 @@ module OpenClashServicePolicy
     raise 'routing priority anchors are missing or out of order' unless custom_direct && google && custom_direct < google
 
     rules.insert(custom_direct, *YOUTUBE)
-    rules.map! { |rule| with_target(rule, PROVIDERS) }
+    rules.map! { |rule| with_target(rule, PROVIDERS, action_targets) }
     new_rules = (['PayPal'] + GAME_PROVIDERS).filter_map do |name|
       providers[name] ||= {
         'type' => 'http', 'behavior' => 'classical', 'url' => "#{PROVIDER_ROOT}/#{name}/#{name}.yaml",
@@ -100,7 +123,7 @@ module OpenClashServicePolicy
     end
     rules.insert(rules.index('RULE-SET,Google,Google') + 1, *new_rules)
     config['rules'] = rules
-    config.fetch('sub-rules', {}).transform_values! { |list| list.map { |rule| with_target(rule, PROVIDERS) } }
+    config.fetch('sub-rules', {}).transform_values! { |list| list.map { |rule| with_target(rule, PROVIDERS, action_targets) } }
   end
 
   def self.apply(path)

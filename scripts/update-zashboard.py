@@ -16,7 +16,7 @@ import zipfile
 API = "https://api.github.com/repos/Zephyruso/zashboard/releases/latest"
 REPOSITORY = "https://github.com/Zephyruso/zashboard"
 INFO = "zashboard-build.json"
-FOLDER_CUSTOMIZATION = "AI and Airport strategy folder preference"
+FOLDER_CUSTOMIZATION = "AI and Others strategy folder preference"
 
 
 def download(url):
@@ -126,7 +126,7 @@ def file_hashes(root):
 
 
 def apply_ai_folder_policy(root):
-    # Put AI and Airport in Strategy without changing Mihomo selectors.
+    # Put AI and Others in Strategy without changing Mihomo selectors.
     name = "firmware-ai-folders.js"
     policy = Path(__file__).with_name("zashboard-ai-folders.js").read_bytes()
     (root / name).write_bytes(policy)

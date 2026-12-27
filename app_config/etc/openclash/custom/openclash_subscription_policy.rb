@@ -3,7 +3,8 @@ require 'yaml'
 
 module SubscriptionPolicy
   CURL = '/usr/bin/curl'.freeze
-  GROUP = 'Subscription'.freeze
+  GROUP = 'Sub'.freeze
+  LEGACY_GROUP = 'Subscription'.freeze
   CHOICES = {
     'name' => GROUP, 'type' => 'select', 'proxies' => %w[DIRECT Proxy],
     'default-selected' => 'DIRECT', 'include-all' => true
@@ -12,19 +13,20 @@ module SubscriptionPolicy
     'name' => 'subscription-download', 'type' => 'socks', 'listen' => '127.0.0.1',
     'port' => 17_914, 'udp' => false, 'users' => [], 'proxy' => GROUP
   }.freeze
+  LEGACY_CHOICES = CHOICES.merge('name' => LEGACY_GROUP).freeze
+  LEGACY_LISTENER = LISTENER.merge('proxy' => LEGACY_GROUP).freeze
   PROVIDER_PATH = './config/Subscribe.yaml'.freeze
 
   def self.apply(path)
     config = YAML.safe_load_file(path, aliases: true)
     provider = config.dig('proxy-providers', 'Subscribe')
-    return unless provider&.values_at('type', 'path') == ['file', PROVIDER_PATH]
+    return unless provider.is_a?(Hash) && provider.values_at('type', 'path') == ['file', PROVIDER_PATH]
 
     groups = config.fetch('proxy-groups')
     raise 'missing Proxy group' unless groups.any? { |group| group['name'] == 'Proxy' }
 
     listeners = config['listeners'] ||= []
-    changed = add_owned(groups, CHOICES)
-    changed = add_owned(listeners, LISTENER) || changed
+    changed = install(config, groups, listeners)
     return unless changed
 
     stat = File.stat(path)
@@ -45,6 +47,47 @@ module SubscriptionPolicy
     end
   end
 
+  def self.install(config, groups, listeners)
+    if Array(config['proxies']).any? { |proxy| proxy['name'] == GROUP }
+      raise 'conflicting subscription policy'
+    end
+
+    managed_groups = groups.select { |group| [GROUP, LEGACY_GROUP].include?(group['name']) }
+    managed_listeners = listeners.select { |listener| listener['name'] == LISTENER['name'] }
+    legacy_present = managed_groups.any? { |group| group['name'] == LEGACY_GROUP } ||
+                     managed_listeners.any? { |listener| listener['proxy'] == LEGACY_GROUP }
+    if legacy_present
+      unless managed_groups == [LEGACY_CHOICES] && managed_listeners == [LEGACY_LISTENER]
+        raise 'conflicting subscription policy'
+      end
+      raise 'legacy subscription policy is referenced elsewhere' if references_legacy_group?(config)
+
+      groups[groups.index(LEGACY_CHOICES)] = CHOICES
+      listeners[listeners.index(LEGACY_LISTENER)] = LISTENER
+      return true
+    end
+
+    changed = add_owned(groups, CHOICES)
+    add_owned(listeners, LISTENER) || changed
+  end
+
+  def self.references_legacy_group?(config)
+    selector_reference = config.fetch('proxy-groups').any? do |group|
+      group['default-selected'] == LEGACY_GROUP || Array(group['proxies']).include?(LEGACY_GROUP)
+    end
+    listener_reference = config.fetch('listeners').any? do |listener|
+      listener['name'] != LISTENER['name'] && listener['proxy'] == LEGACY_GROUP
+    end
+    return true if selector_reference || listener_reference
+    return true if Array(config['proxies']).any? { |proxy| proxy['dialer-proxy'] == LEGACY_GROUP }
+
+    providers = (config['proxy-providers'] || {}).values + (config['rule-providers'] || {}).values
+    return true if providers.any? { |provider| provider['proxy'] == LEGACY_GROUP }
+
+    rules = Array(config['rules']) + (config['sub-rules'] || {}).values.flatten(1)
+    rules.any? { |rule| !rule.start_with?('SUB-RULE,') && rule.match?(/,#{LEGACY_GROUP}(?:,(?:no-resolve|src))*\z/) }
+  end
+
   def self.add_owned(entries, desired)
     existing = entries.select { |entry| entry['name'] == desired['name'] }
     return false if existing == [desired]
@@ -54,10 +97,17 @@ module SubscriptionPolicy
     true
   end
 
-  def self.controller(path, endpoint, *flags)
+  def self.runtime_config(path)
     config = YAML.safe_load_file(path, aliases: true)
-    raise 'subscription listener missing' unless Array(config['listeners']).include?(LISTENER)
+    groups = Array(config['proxy-groups']).select { |group| [GROUP, LEGACY_GROUP].include?(group['name']) }
+    listeners = Array(config['listeners']).select { |listener| listener['name'] == LISTENER['name'] }
+    return [config, GROUP] if groups == [CHOICES] && listeners == [LISTENER]
+    return [config, LEGACY_GROUP] if groups == [LEGACY_CHOICES] && listeners == [LEGACY_LISTENER]
 
+    raise 'subscription listener or selector missing or conflicting'
+  end
+
+  def self.controller(config, endpoint, *flags)
     port = Integer(config.fetch('external-controller').split(':').last, 10)
     raise 'invalid controller port' unless (1..65_535).cover?(port)
 
@@ -75,11 +125,17 @@ module SubscriptionPolicy
   end
 
   def self.route(path)
-    selection = YAML.safe_load(controller(path, '/proxies/Subscription'))
+    config, group = runtime_config(path)
+    selection = YAML.safe_load(controller(config, "/proxies/#{group}"))
     name = selection.fetch('now')
     raise 'missing subscription selection' unless name.is_a?(String) && !name.empty?
 
     puts(name == 'DIRECT' ? 'direct' : 'node')
+  end
+
+  def self.refresh(path)
+    config, = runtime_config(path)
+    controller(config, '/providers/proxies/Subscribe', '-X', 'PUT')
   end
 
   def self.direct(args)
@@ -99,7 +155,7 @@ if $PROGRAM_NAME == __FILE__
     when 'route'
       SubscriptionPolicy.route(ARGV.fetch(0))
     when 'refresh'
-      SubscriptionPolicy.controller(ARGV.fetch(0), '/providers/proxies/Subscribe', '-X', 'PUT')
+      SubscriptionPolicy.refresh(ARGV.fetch(0))
     when 'direct'
       SubscriptionPolicy.direct(ARGV)
     else

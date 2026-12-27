@@ -7,6 +7,9 @@ ROOT = File.expand_path('..', __dir__)
 HELPER = File.join(ROOT, 'app_config/etc/openclash/custom/openclash_service_policy.rb')
 PROFILE_NAMES = %w[APP_Rule_Auto.yaml APP_Rule_Manual.yaml Only_CN_Rule_Auto.yaml].freeze
 SPECIAL = '🇺🇳 Special'.freeze
+LEGACY_AIRPORT = '🛫 Airport'.freeze
+OTHERS = 'Others'.freeze
+AIRPORT_ICON = 'https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@main/png/air-trail.png'.freeze
 GAME_PROVIDERS = %w[Steam Epic UBI Ubisoft Nintendo Xbox].freeze
 VIDEO_TARGETS = {
   'TikTok' => 'TikTok', 'Disney' => 'DisneyPlus', 'Netflix' => 'Netflix',
@@ -144,6 +147,10 @@ Dir.mktmpdir('openclash-service-test-') do |directory|
     source = File.join(ROOT, 'app_config/etc/openclash/config', name)
     template = load_profile(source)
     check_routing(template, name)
+    check(group(template, OTHERS)&.values_at('type', 'include-all-providers', 'icon') == ['select', true, AIRPORT_ICON],
+          "#{name} must keep Others as a manual selector across all providers")
+    check(group(template, 'Proxy').fetch('proxies').count(OTHERS) == 1 && group(template, LEGACY_AIRPORT).nil?,
+          "#{name} must offer Others without a legacy Airport group")
     File.write(path, YAML.dump(template))
     File.chmod(0o600, path)
     apply_policy(path)
@@ -168,6 +175,34 @@ Dir.mktmpdir('openclash-service-test-') do |directory|
   check(group(current, 'Spotify') == group(minimal, 'Spotify'), 'Spotify selector changed')
   check(group(current, 'Google') == group(minimal, 'Google'), 'Google selector changed')
   check_idempotence(path)
+
+  airport_profile = Marshal.load(Marshal.dump(current))
+  old_airport = { 'name' => LEGACY_AIRPORT, 'type' => 'select', 'include-all-providers' => true, 'icon' => AIRPORT_ICON }
+  airport_proxy = group(airport_profile, 'Proxy')
+  airport_proxy['proxies'] << LEGACY_AIRPORT
+  airport_proxy['default-selected'] = LEGACY_AIRPORT
+  airport_profile['proxy-groups'].concat([old_airport, selector('🛫 Airport Backup', 'DIRECT')])
+  airport_profile['listeners'] = [{ 'name' => 'fixture', 'proxy' => LEGACY_AIRPORT }]
+  airport_profile['rules'].insert(-2, "IP-CIDR,192.0.2.0/24,#{LEGACY_AIRPORT},no-resolve")
+  airport_profile['sub-rules'] = { LEGACY_AIRPORT => ["DOMAIN,fixture.example.invalid,#{LEGACY_AIRPORT}"] }
+  airport_profile['rules'].insert(-2, "SUB-RULE,(NETWORK,TCP),#{LEGACY_AIRPORT}")
+  File.write(path, YAML.dump(airport_profile))
+  apply_policy(path)
+  renamed = load_profile(path)
+  check(group(renamed, OTHERS) == old_airport.merge('name' => OTHERS), 'Others dropped existing provider settings')
+  check(group(renamed, LEGACY_AIRPORT).nil? && group(renamed, '🛫 Airport Backup'), 'rename matched unrelated group')
+  check(group(renamed, 'Proxy')['proxies'] == ['🇺🇸 US', '🇯🇵 JP', OTHERS] &&
+        group(renamed, 'Proxy')['default-selected'] == OTHERS, 'rename changed candidate order or default')
+  check(renamed['listeners'] == [{ 'name' => 'fixture', 'proxy' => OTHERS }], 'rename left a stale listener target')
+  check(renamed['rules'].include?("IP-CIDR,192.0.2.0/24,#{OTHERS},no-resolve") &&
+        renamed['rules'].include?("SUB-RULE,(NETWORK,TCP),#{LEGACY_AIRPORT}") &&
+        renamed['sub-rules'] == { LEGACY_AIRPORT => ["DOMAIN,fixture.example.invalid,#{OTHERS}"] },
+        'rename must update rule destinations while preserving named rule lists and qualifiers')
+  check_idempotence(path)
+
+  airport_profile['proxy-groups'] << selector(OTHERS, 'DIRECT')
+  File.write(path, YAML.dump(airport_profile))
+  apply_policy(path, success: false)
 
   special_profile = Marshal.load(Marshal.dump(current))
   lookalike = '🇺🇳 Special Backup'
@@ -248,4 +283,4 @@ Dir.mktmpdir('openclash-service-test-') do |directory|
   apply_policy(path, success: false)
 end
 
-puts 'Service routing regression passed for all three templates, Special and legacy migrations, unmanaged input, collisions, and repeated overwrite'
+puts 'Service routing regression passed for all three templates, Others and Special migrations, legacy routing, collisions, and repeated overwrite'

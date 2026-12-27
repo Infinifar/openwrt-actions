@@ -257,7 +257,7 @@ listeners:
     port: 17914
     udp: false
     users: []
-    proxy: Subscription
+    proxy: Sub
 
 proxy-groups:
   - name: Proxy
@@ -273,9 +273,9 @@ proxy-groups:
       - 🇬🇧 UK
       - 🇰🇷 KR
       - 🇮🇳 IN
-      - 🛫 Airport
+      - Others
       - US-AI
-  - name: Subscription
+  - name: Sub
     type: select
     proxies: [DIRECT, Proxy]
     default-selected: DIRECT
@@ -504,7 +504,7 @@ proxy-groups:
     filter: (?i)(印度|孟买|新德里|班加罗尔|India)
 
   # All
-  - name: 🛫 Airport
+  - name: Others
     icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@main/png/air-trail.png
     type: select
     include-all-providers: true
