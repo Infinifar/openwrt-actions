@@ -36,29 +36,37 @@ if selectors.size > 1 || (selectors.first && selectors.first != selector) ||
 end
 
 rules = Array(config['rules'])
-route = 'RULE-SET,Claude,Claude'
-old_route = 'RULE-SET,Claude,AI'
+route = 'RULE-SET,Claude,AI'
+old_route = 'RULE-SET,Claude,Claude'
 owned = ['AND,((RULE-SET,Claude),(NETWORK,UDP)),REJECT-DROP',
          'AND,((RULE-SET,Claude),(IP-CIDR6,::/0,no-resolve)),REJECT-DROP', route]
 if rules.any? { |rule| rule.start_with?('RULE-SET,Claude,') && ![route, old_route].include?(rule) }
   abort 'Claude policy: custom Claude ruleset target'
 end
+custom_route = (rules + config.fetch('sub-rules', {}).values.flatten).any? do |rule|
+  rule != old_route && !rule.start_with?('SUB-RULE,') && rule.match?(/,Claude(?:,(?:no-resolve|src))*\z/)
+end
+if custom_route ||
+   groups.any? { |group| ([group['default-selected']] + Array(group['proxies'])).include?('Claude') } ||
+   Array(config['listeners']).any? { |listener| listener['proxy'] == 'Claude' }
+  abort 'Claude policy: custom reference to the retired Claude selector'
+end
 
 providers['Claude'] = provider
-groups.insert(groups.index(ai) + 1, selector) if selectors.empty?
+groups.delete(selectors.first) unless selectors.empty?
 config['profile'] ||= {}
 config['profile']['store-selected'] = true
 config['find-process-mode'] = 'off' if config['find-process-mode'] == false
 
-rules = rules.reject { |rule| owned.include?(rule) }
 # The stock legacy provider also matched this shared analytics host. Keep
 # its old AI routing while excluding it from the new Claude-only controls.
 fathom = 'DOMAIN,cdn.usefathom.com,AI'
+preserve_fathom = legacy && !rules.include?(fathom)
 rules = rules.filter_map do |rule|
-  next rule unless rule == old_route
-  next unless legacy && !rules.include?(fathom)
+  next rule unless owned.include?(rule) || rule == old_route
+  next unless rule == route && preserve_fathom
 
-  legacy = false
+  preserve_fathom = false
   fathom
 end
 # Keep the established QUIC and explicit OpenAI/Google prefix. The GitHub

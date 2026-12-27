@@ -51,13 +51,19 @@ class DashboardTests(unittest.TestCase):
     def test_install_and_verify_latest_stable(self):
         self.run_install(tag="v3.99.0")
         self.assertFalse((self.target / "old-marker").exists())
-        self.assertEqual(zashboard.verify(self.target)["version"], "v3.99.0")
+        info = zashboard.verify(self.target)
+        self.assertEqual(info["version"], "v3.99.0")
+        self.assertEqual(info["customizations"], ["AI and Airport strategy folder preference"])
         self.assertTrue((self.target / "firmware-ai-folders.js").is_file())
         self.assertIn('src="./firmware-ai-folders.js"', (self.target / "index.html").read_text())
         worker = (self.target / "sw.js").read_text()
         index_hash = hashlib.sha256((self.target / "index.html").read_bytes()).hexdigest()
-        self.assertIn(index_hash, worker)
-        self.assertIn('url:"firmware-ai-folders.js"', worker)
+        policy_hash = hashlib.sha256((self.target / "firmware-ai-folders.js").read_bytes()).hexdigest()
+        self.assertIn(f'url:"index.html",revision:"{index_hash}"', worker)
+        self.assertIn(f'url:"firmware-ai-folders.js",revision:"{policy_hash}"', worker)
+        self.assertEqual(info["files"]["index.html"], index_hash)
+        self.assertEqual(info["files"]["firmware-ai-folders.js"], policy_hash)
+        self.assertEqual(info["files"]["sw.js"], hashlib.sha256((self.target / "sw.js").read_bytes()).hexdigest())
 
     def test_ai_folder_policy_reapply_is_idempotent(self):
         self.run_install()
@@ -74,8 +80,9 @@ class DashboardTests(unittest.TestCase):
         self.run_install()
         worker = self.target / "sw.js"
         text = worker.read_text()
-        digest = hashlib.sha256((self.target / "firmware-ai-folders.js").read_bytes()).hexdigest()
-        worker.write_text(text.replace(digest, "stale-policy-revision"))
+        index_hash = hashlib.sha256((self.target / "index.html").read_bytes()).hexdigest()
+        policy_hash = hashlib.sha256((self.target / "firmware-ai-folders.js").read_bytes()).hexdigest()
+        worker.write_text(text.replace(index_hash, "stale-index-revision").replace(policy_hash, "stale-policy-revision"))
         zashboard.apply_ai_folder_policy(self.target)
         self.assertEqual(worker.read_text(), text)
 

@@ -9,11 +9,12 @@ module OpenClashServicePolicy
   VIDEO_PROVIDERS = %w[TikTok Disney Netflix AmazonPrimeVideo HBO GlobalMedia GlobalMedia_Domain].freeze
   GAME_GROUPS = %w[Steam Epic UBI Ubisoft Nintendo Xbox].freeze
   VIDEO_GROUPS = %w[TikTok DisneyPlus Netflix AmazonPrimeVideo HBO GlobalMedia].freeze
-  RETIRED = ((VIDEO_GROUPS + ['PayPal']).to_h { |name| [name, 'Proxy'] }
+  RETIRED = ((VIDEO_GROUPS + %w[PayPal Speedtest]).to_h { |name| [name, 'Proxy'] }
              .merge(GAME_GROUPS.to_h { |name| [name, 'Games'] })).freeze
-  PROVIDERS = ((VIDEO_PROVIDERS + ['PayPal']).to_h { |name| [name, 'Proxy'] }
+  PROVIDERS = ((VIDEO_PROVIDERS + %w[PayPal Speedtest]).to_h { |name| [name, 'Proxy'] }
                .merge(GAME_PROVIDERS.to_h { |name| [name, 'Games'] })).freeze
   PROVIDER_ROOT = 'https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash'.freeze
+  YOUTUBE_ICON = 'https://cdn.jsdelivr.net/gh/selfhst/icons/png/youtube.png'.freeze
 
   def self.selector(name, default, options)
     { 'name' => name, 'type' => 'select', 'proxies' => [default, 'Proxy', *options].uniq,
@@ -53,9 +54,14 @@ module OpenClashServicePolicy
     if Array(config['listeners']).any? { |listener| RETIRED.key?(listener['proxy']) }
       raise 'a listener references a retired group'
     end
-    [selector('YouTube', japan, countries), selector('Games', 'DIRECT', countries)].each do |desired|
+    youtube = selector('YouTube', japan, countries).merge('icon' => YOUTUBE_ICON)
+    [youtube, selector('Games', 'DIRECT', countries)].each do |desired|
       existing = groups.select { |group| group['name'] == desired['name'] }
       next if existing == [desired]
+      if desired == youtube && existing == [desired.reject { |key, _| key == 'icon' }]
+        existing.first['icon'] = YOUTUBE_ICON
+        next
+      end
       raise 'a dedicated selector conflicts with the managed group' unless existing.empty?
 
       groups.insert(groups.index { |group| group['name'] == 'Google' }, desired)

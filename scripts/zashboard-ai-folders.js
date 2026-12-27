@@ -1,4 +1,4 @@
-/* Local firmware preference only: AI belongs to Strategy, never Nodes.
+/* Local firmware preference only: put AI and Airport in Strategy.
  * No network requests, credentials, proxy selections, or other settings. */
 (() => {
   'use strict'
@@ -26,15 +26,18 @@
       state.folders.push(strategy)
     }
     if (!Array.isArray(strategy.manualIncludes)) strategy.manualIncludes = []
-    if (!strategy.manualIncludes.includes('AI')) strategy.manualIncludes.push('AI')
+    const strategyNames = ['AI', '🛫 Airport']
     const nodes = state.folders.find(folder => folder.id === nodesId)
-    if (nodes) {
+    for (const name of strategyNames) {
+      if (!strategy.manualIncludes.includes(name)) strategy.manualIncludes.push(name)
+      if (!nodes) continue
       if (!Array.isArray(nodes.rules)) nodes.rules = []
-      if (!nodes.rules.some(rule => rule.type === 'excludeRegex' && rule.pattern === '^AI$')) {
-        nodes.rules.push({ type: 'excludeRegex', pattern: '^AI$' })
+      const pattern = '^' + name + '$'
+      if (!nodes.rules.some(rule => rule.type === 'excludeRegex' && rule.pattern === pattern)) {
+        nodes.rules.push({ type: 'excludeRegex', pattern })
       }
       if (Array.isArray(nodes.manualIncludes)) {
-        nodes.manualIncludes = nodes.manualIncludes.filter(name => name !== 'AI')
+        nodes.manualIncludes = nodes.manualIncludes.filter(value => value !== name)
       }
     }
     state.seeded = true

@@ -1,3 +1,8 @@
+## 2026-12-27 - OpenClash selector cleanup
+
+- Route Claude through AI under the existing Claude-specific safeguards, and route Speedtest through Proxy.
+- Add the YouTube icon and place Airport in Zashboard Strategy. Keep GitHub’s dedicated manual policy available in the built-in profiles.
+
 ## 2026-12-27 - OpenClash service routing
 
 - Route YouTube web, thumbnails, player APIs and video delivery through one manual selector. Collapse platform routes under Games, with DIRECT as the default.

@@ -90,6 +90,8 @@ def check_routing(config, label)
   youtube = group(config, 'YouTube')
   games = group(config, 'Games')
   check(youtube && youtube['type'] == 'select', "#{label} must provide a manual YouTube selector")
+  check(youtube['icon'] == 'https://cdn.jsdelivr.net/gh/selfhst/icons/png/youtube.png',
+        "#{label} YouTube icon is missing or unexpected")
   check(games && games['type'] == 'select', "#{label} must provide a manual Games selector")
   check(games.fetch('proxies').first == 'DIRECT', "#{label} Games must default to DIRECT")
   japan = config.fetch('proxy-groups').find { |entry| entry['name'].to_s.split.last == 'JP' }
@@ -111,6 +113,10 @@ def check_routing(config, label)
   check(priority.all? { |index| index < first_youtube }, "#{label} YouTube must follow the existing priority rules")
   check(rules.count('RULE-SET,PayPal,Proxy') == 1, "#{label} must route PayPal through Proxy")
   check(config.fetch('rule-providers').key?('PayPal'), "#{label} PayPal provider is missing")
+  if config.fetch('rule-providers').key?('Speedtest')
+    check(rules.count('RULE-SET,Speedtest,Proxy') == 1, "#{label} must route Speedtest through Proxy")
+  end
+  check(group(config, 'Speedtest').nil?, "#{label} must remove the Speedtest selector")
   GAME_PROVIDERS.each do |name|
     check(rules.count("RULE-SET,#{name},Games") == 1, "#{label} must route #{name} through Games")
     check(config.fetch('rule-providers').key?(name), "#{label} #{name} provider is missing")
@@ -160,14 +166,18 @@ Dir.mktmpdir('openclash-service-test-') do |directory|
   check_idempotence(path)
 
   legacy = minimal_profile
-  legacy['proxy-groups'] += (GAME_PROVIDERS - ['UBI'] + VIDEO_TARGETS.values.uniq + ['PayPal']).map do |name|
+  legacy['proxy-groups'] += (GAME_PROVIDERS - ['UBI'] + VIDEO_TARGETS.values.uniq + %w[PayPal Speedtest]).map do |name|
     selector(name, 'Proxy')
   end
   VIDEO_TARGETS.each_key { |name| legacy['rule-providers'][name] = fixture_provider(name) }
   legacy['rule-providers']['Steam'] = fixture_provider('custom-steam')
+  legacy['rule-providers']['Speedtest'] = fixture_provider('speedtest')
+  previous_youtube = group(current, 'YouTube')
+  legacy['proxy-groups'] << previous_youtube.reject { |key, _| key == 'icon' }
   old_rules = VIDEO_TARGETS.map { |name, target| "RULE-SET,#{name},#{target}" }
   old_rules += GAME_PROVIDERS.map { |name| "RULE-SET,#{name},#{name == 'UBI' ? 'Ubisoft' : name}" }
   old_rules << 'RULE-SET,PayPal,PayPal'
+  old_rules << 'RULE-SET,Speedtest,Speedtest'
   microsoft = 'RULE-SET,Microsoft,Domestic'
   legacy['rules'].insert(legacy['rules'].index(microsoft), *old_rules)
   File.write(path, YAML.dump(legacy))

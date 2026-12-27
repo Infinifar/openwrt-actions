@@ -32,7 +32,7 @@ if ! ruby -E UTF-8 "$(dirname "$0")/openclash_docker_policy.rb" "$CONFIG_FILE"; 
     exit 1
 fi
 
-# Split Claude from AI and reject Claude UDP and IPv6 destinations.
+# Route Claude through AI and preserve its scoped UDP and IPv6 guards.
 if ! ruby -E UTF-8 "$(dirname "$0")/openclash_claude_policy.rb" "$CONFIG_FILE"; then
     LOG_TIP "Failed to apply the Claude rules policy; inspect this profile."
     exit 1

@@ -16,6 +16,7 @@ import zipfile
 API = "https://api.github.com/repos/Zephyruso/zashboard/releases/latest"
 REPOSITORY = "https://github.com/Zephyruso/zashboard"
 INFO = "zashboard-build.json"
+FOLDER_CUSTOMIZATION = "AI and Airport strategy folder preference"
 
 
 def download(url):
@@ -125,7 +126,7 @@ def file_hashes(root):
 
 
 def apply_ai_folder_policy(root):
-    # Keep Mihomo's single manual AI selector; folder layout is a UI concern.
+    # Put AI and Airport in Strategy without changing Mihomo selectors.
     name = "firmware-ai-folders.js"
     policy = Path(__file__).with_name("zashboard-ai-folders.js").read_bytes()
     (root / name).write_bytes(policy)
@@ -162,8 +163,8 @@ def verify(root):
     validate_assets(root)
     info = json.loads((root / INFO).read_text(encoding="utf-8"))
     policy = Path(__file__).with_name("zashboard-ai-folders.js").read_bytes()
-    if info.get("customizations") != ["single-AI strategy folder preference"]:
-        raise ValueError("Missing local AI folder preference record")
+    if info.get("customizations") != [FOLDER_CUSTOMIZATION]:
+        raise ValueError("Missing local strategy folder preference record")
     if (root / "firmware-ai-folders.js").read_bytes() != policy:
         raise ValueError("Installed AI folder policy differs from this build")
     tag, url, digest = release_asset({
@@ -213,7 +214,7 @@ def install(package):
         validate_assets(staged)
         apply_ai_folder_policy(staged)
         info = {"version": tag, "asset_url": url, "archive_sha256": digest,
-                "customizations": ["single-AI strategy folder preference"], "files": file_hashes(staged)}
+                "customizations": [FOLDER_CUSTOMIZATION], "files": file_hashes(staged)}
         (staged / INFO).write_text(json.dumps(info, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         staged.chmod(0o755)
         for path in staged.rglob("*"):

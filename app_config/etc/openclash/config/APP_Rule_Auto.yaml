@@ -333,17 +333,6 @@ proxy-groups:
       - 🇯🇵 JP
       - 🇺🇸 US
       - 🇨🇳 TW
-  - name: Speedtest
-    icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/speedtest.png
-    type: select
-    proxies:
-      - Domestic
-      - Proxy
-      - 🇭🇰 HK
-      - 🇸🇬 SG
-      - 🇯🇵 JP
-      - 🇺🇸 US
-      - 🇨🇳 TW
   - name: AI
     icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/openai.png
     type: select
@@ -359,14 +348,9 @@ proxy-groups:
       - 🇮🇳 IN
       - US-AI
     empty-fallback: REJECT
-  - name: Claude
-    icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/claude.png
-    type: select
-    include-all-providers: true
-    include-all-proxies: true
-    empty-fallback: REJECT
   - name: YouTube
     type: select
+    icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/youtube.png
     proxies:
     - "\U0001F1EF\U0001F1F5 JP"
     - Proxy
@@ -561,7 +545,7 @@ rules:
   # Claude service domains use a dedicated manual selector and reject UDP/IPv6.
   - AND,((RULE-SET,Claude),(NETWORK,UDP)),REJECT-DROP
   - AND,((RULE-SET,Claude),(IP-CIDR6,::/0,no-resolve)),REJECT-DROP
-  - RULE-SET,Claude,Claude
+  - RULE-SET,Claude,AI
 
   # Local network, should be resolve
   - RULE-SET,Lan,DIRECT
@@ -603,7 +587,7 @@ rules:
   - RULE-SET,Copilot,AI
   - RULE-SET,Google,Google
   - RULE-SET,Telegram,Telegram
-  - RULE-SET,Speedtest,Speedtest
+  - RULE-SET,Speedtest,Proxy
   - RULE-SET,PayPal,Proxy
   - RULE-SET,Steam,Games
   - RULE-SET,Epic,Games
