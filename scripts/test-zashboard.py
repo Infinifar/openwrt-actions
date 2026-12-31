@@ -53,7 +53,7 @@ class DashboardTests(unittest.TestCase):
         self.assertFalse((self.target / "old-marker").exists())
         info = zashboard.verify(self.target)
         self.assertEqual(info["version"], "v3.99.0")
-        self.assertEqual(info["customizations"], ["AI and Airport strategy folder preference"])
+        self.assertEqual(info["customizations"], ["AI and Others strategy folder preference"])
         self.assertTrue((self.target / "firmware-ai-folders.js").is_file())
         self.assertIn('src="./firmware-ai-folders.js"', (self.target / "index.html").read_text())
         worker = (self.target / "sw.js").read_text()
@@ -64,6 +64,15 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(info["files"]["index.html"], index_hash)
         self.assertEqual(info["files"]["firmware-ai-folders.js"], policy_hash)
         self.assertEqual(info["files"]["sw.js"], hashlib.sha256((self.target / "sw.js").read_bytes()).hexdigest())
+
+    def test_verify_rejects_legacy_airport_record(self):
+        self.run_install()
+        record = self.target / zashboard.INFO
+        info = json.loads(record.read_text())
+        info["customizations"] = ["AI and Airport strategy folder preference"]
+        record.write_text(json.dumps(info))
+        with self.assertRaisesRegex(ValueError, "strategy folder preference record"):
+            zashboard.verify(self.target)
 
     def test_ai_folder_policy_reapply_is_idempotent(self):
         self.run_install()

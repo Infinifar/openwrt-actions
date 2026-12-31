@@ -44,11 +44,15 @@ module OpenClashServicePolicy
     name == SPECIAL || RETIRED.key?(name)
   end
 
+  def self.managed_provider_selector?(group)
+    group.values_at('type', 'include-all-providers', 'icon') == ['select', true, AIRPORT_ICON]
+  end
+
   def self.rename_airport(groups, listeners)
     legacy = groups.select { |group| group['name'] == LEGACY_AIRPORT }
     return false if legacy.empty?
 
-    unless legacy.length == 1 && legacy.first.values_at('type', 'include-all-providers', 'icon') == ['select', true, AIRPORT_ICON] &&
+    unless legacy.length == 1 && managed_provider_selector?(legacy.first) &&
            groups.none? { |group| group['name'] == OTHERS }
       raise 'conflicting Others selector'
     end
@@ -60,6 +64,23 @@ module OpenClashServicePolicy
     end
     listeners.each { |listener| listener['proxy'] = OTHERS if listener['proxy'] == LEGACY_AIRPORT }
     true
+  end
+
+  def self.exclude_country_nodes(groups, countries)
+    others = groups.find { |group| group['name'] == OTHERS }
+    return unless others && managed_provider_selector?(others)
+
+    # Mihomo separates expressions with backticks. Keep each region's flags and
+    # boundaries intact, including profiles with fewer country groups.
+    filters = groups.filter_map do |group|
+      next unless countries.include?(group['name']) && group['include-all-providers']
+
+      group['filter'] unless group['filter'].to_s.empty?
+    end
+    return if filters.empty?
+
+    others['exclude-filter'] = filters.uniq.join('`')
+    others['empty-fallback'] = 'REJECT'
   end
 
   def self.install(config)
@@ -74,6 +95,7 @@ module OpenClashServicePolicy
     japan = countries.find { |name| name.end_with?(' JP') } || 'Proxy'
     listeners = Array(config['listeners'])
     action_targets = rename_airport(groups, listeners) ? RETIRED.merge(LEGACY_AIRPORT => OTHERS) : RETIRED
+    exclude_country_nodes(groups, countries)
     groups.reject! { |group| retired_group?(group['name']) }
     groups.each do |group|
       choices = Array(group['proxies'])

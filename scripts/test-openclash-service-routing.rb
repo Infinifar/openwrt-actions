@@ -135,6 +135,22 @@ def check_routing(config, label)
   end
 end
 
+def check_others(config, name)
+  others = group(config, OTHERS)
+  countries = config.fetch('proxy-groups').select { |entry| %w[HK SG JP US TW UK KR IN].include?(entry['name'].split.last) }
+  filters = countries.map { |entry| entry.fetch('filter') }
+  excluded = others.fetch('exclude-filter', '').split('`')
+  check(excluded == filters, "#{name} must exclude exactly its own country filters from Others")
+  check(others['empty-fallback'] == 'REJECT', "#{name} empty Others must not fall back to DIRECT")
+  patterns = excluded.map { |filter| Regexp.new(filter) }
+  nodes = %w[香港 hk-01 Singapore 狮城 日本 东京 JP-02 美国圣何塞 US-03 洛杉矶 香港-日本]
+  regional = %w[台湾 伦敦 韩国 孟买]
+  remaining = %w[法国-巴黎 DE-01 巴西 未分类]
+  name.start_with?('Only_CN') ? remaining.concat(regional) : nodes.concat(regional)
+  actual = (nodes + remaining).reject { |node| patterns.any? { |pattern| pattern.match?(node) } }
+  check(actual == remaining, "#{name} Others dropped ungrouped nodes or retained country nodes")
+end
+
 def check_idempotence(path)
   before = File.binread(path)
   apply_policy(path)
@@ -151,16 +167,48 @@ Dir.mktmpdir('openclash-service-test-') do |directory|
           "#{name} must keep Others as a manual selector across all providers")
     check(group(template, 'Proxy').fetch('proxies').count(OTHERS) == 1 && group(template, LEGACY_AIRPORT).nil?,
           "#{name} must offer Others without a legacy Airport group")
+    check_others(template, name)
     File.write(path, YAML.dump(template))
     File.chmod(0o600, path)
     apply_policy(path)
     current = load_profile(path)
     check_routing(current, name)
+    check_others(current, name)
+    check(current['proxy-groups'] == template['proxy-groups'], "#{name} overwrite changed shipped groups")
     %w[proxy-providers dns sniffer secret authentication listeners profile].each do |key|
       check(current[key] == template[key], "#{name} service overwrite changed an unrelated field")
     end
     check(File.stat(path).mode & 0o777 == 0o600, 'service overwrite changed file permissions')
     check_idempotence(path)
+
+    # Old Others and Airport profiles included every provider without exclusions.
+    old = group(current, OTHERS)
+    old.delete('exclude-filter')
+    old.delete('empty-fallback')
+    if name.include?('_Manual')
+      old['name'] = LEGACY_AIRPORT
+      group(current, 'Proxy')['proxies'].map! { |item| item == OTHERS ? LEGACY_AIRPORT : item }
+    end
+    File.write(path, YAML.dump(current))
+    apply_policy(path)
+    upgraded = load_profile(path)
+    check(upgraded['proxy-groups'] == template['proxy-groups'], "#{name} did not migrate unfiltered Others")
+    check_idempotence(path)
+
+    # The final hook must follow changes to a country pattern without editing other groups.
+    group(upgraded, '🇯🇵 JP')['filter'] = '(?i)(Japan|Tokyo|JP)'
+    File.write(path, YAML.dump(upgraded))
+    apply_policy(path)
+    updated = group(load_profile(path), OTHERS).fetch('exclude-filter').split('`')
+    check(updated.include?('(?i)(Japan|Tokyo|JP)') && !updated.include?(group(template, '🇯🇵 JP')['filter']),
+          "#{name} stale country exclusions")
+    check_idempotence(path)
+
+    custom = group(upgraded, OTHERS)
+    custom.merge!('icon' => 'custom.png', 'exclude-filter' => 'custom')
+    File.write(path, YAML.dump(upgraded))
+    apply_policy(path)
+    check(group(load_profile(path), OTHERS) == custom, 'unmanaged Others selector was changed')
   end
 
   minimal = minimal_profile
@@ -168,6 +216,7 @@ Dir.mktmpdir('openclash-service-test-') do |directory|
   apply_policy(path)
   current = load_profile(path)
   check_routing(current, 'minimal profile')
+  check(group(current, OTHERS).nil?, 'service policy invented a missing Others group')
   (GAME_PROVIDERS + ['PayPal']).each { |name| check_public_provider(current, name) }
   check(current.fetch('rules').first(FIXTURE_PRIORITY.size) == FIXTURE_PRIORITY, 'minimal profile priority prefix changed')
   check(current.fetch('rules').select { |rule| CONTROL_RULES.include?(rule) } == CONTROL_RULES,

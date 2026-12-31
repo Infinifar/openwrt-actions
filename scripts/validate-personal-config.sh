@@ -121,6 +121,8 @@ ruby scripts/test-openclash-subscription.rb
 ruby scripts/test-openclash-google-routing.rb
 ruby scripts/test-openclash-github-routing.rb
 ruby scripts/test-openclash-service-routing.rb
+python3 -B scripts/test-zashboard.py
+node scripts/test-zashboard-ai-folders.cjs
 ruby scripts/test-openclash-claude-policy.rb
 ruby scripts/test-openclash-docker-policy.rb
 

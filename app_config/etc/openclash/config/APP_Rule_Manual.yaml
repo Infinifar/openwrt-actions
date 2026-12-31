@@ -479,11 +479,13 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)(印度|孟买|新德里|班加罗尔|India)
 
-  # All
+  # Provider nodes outside this profile's region groups.
   - name: Others
     icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@main/png/air-trail.png
     type: select
     include-all-providers: true
+    exclude-filter: '(?i)(港|HK|Hong)`(?i)(新加坡|坡|狮城|SG|Singapore)`(?i)((\b日((?!用).)+)|日本|川日|东京|大阪|泉日|埼玉|沪日|深日|JP|Japan)`(?i)(\b美|美国|波特兰|达拉斯|俄勒冈|凤凰城|费利蒙|硅谷|拉斯维加斯|洛杉矶|圣何塞|圣克拉拉|西雅图|芝加哥|\bUS|(United States))`(?i)(台|新北|彰化|TW|Tai)`(?i)(英国|UK|伦敦|(United Kingdom)|GBR)`(?i)(KR|Korea|KOR|首尔|韩|韓)`(?i)(印度|孟买|新德里|班加罗尔|India)'
+    empty-fallback: REJECT
 
 rules:
   # Only AI/Google domains: keep TCP, other UDP ports and unrelated QUIC unchanged.

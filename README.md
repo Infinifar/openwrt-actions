@@ -20,6 +20,8 @@
 
 `Proxy` 保持手动选择，默认现有美国国家组，并新增可选 `US-AI`；其他选项、AI/Google 默认和国家组 Auto/Manual 行为不变。已有选择缓存不会因排序变化而迁移，详见 [Proxy 默认与选择持久化](docs/openclash-proxy-defaults.md)。公开模板仍无节点，须自行导入后使用。
 
+`Others` 只列出当前模板各地区组都未匹配的订阅节点，供手动选择。两份 APP 模板排除香港、新加坡、日本、美国、台湾、英国、韩国和印度组已匹配的节点。Only_CN 只排除前四组。筛选沿用各组的节点名称规则，剩余列表为空时使用 `REJECT`。Zashboard 将 `AI` 和 `Others` 放入策略组，`US-AI` 保留在节点组。
+
 Antigravity 与 Gemini（包括 Gemini 规则集）统一使用 `Google`，不再进入 `AI`；OpenAI、Claude、Copilot 保持原分流。现有 QUIC 限制及节点选择不变，详见 [Google 服务分流](docs/openclash-google-routing.md)。
 
 ## 本公开版刻意不包含

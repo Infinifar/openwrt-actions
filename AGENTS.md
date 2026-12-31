@@ -24,4 +24,4 @@
 
 - US-AI must include every provider/inline node whose name contains 美国圣何塞, without a 5/6/7 restriction. Keep manual selection, reject-empty behavior, persisted choices, all other group settings and scoped QUIC unchanged. Run the US-AI/QUIC regression gate.
 
-- Place AI and Airport in the dashboard Strategy folder. US-AI belongs in Nodes.
+- Place AI and Others in the dashboard Strategy folder. US-AI belongs in Nodes. Others manually selects provider nodes unmatched by this profile's country filters and rejects an empty result.
